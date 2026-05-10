@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\manhs\\\\Desktop\\\\Retry\\\\lcms-fe2\\\\src\\\\components\\\\Header.tsx\")"
+    ]
+  }
+}
