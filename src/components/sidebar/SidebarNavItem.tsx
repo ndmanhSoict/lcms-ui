@@ -7,7 +7,7 @@ import {
   ListItemText,
   Tooltip,
 } from '@mui/material'
-import { ExpandMoreRounded } from '@mui/icons-material'
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded'
 import { useRouterState, useNavigate } from '@tanstack/react-router'
 import type { NavItem } from './sidebar.config'
 import { sidebarStyles as s } from './sidebar.styles'

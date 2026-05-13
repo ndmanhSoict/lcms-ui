@@ -242,6 +242,50 @@ paths:
                       meta:
                         $ref: '#/components/schemas/PaginationMeta'
 
+  /branch/my-overview:
+    get:
+      tags: [Branch]
+      summary: Tổng quan cơ sở hiện tại — BO/STAFF (1.2a)
+      description: Lấy các thông tin tổng quan cho cơ sở gắn với tài khoản đang đăng nhập, dùng cho màn hình sau đăng nhập của chủ cơ sở hoặc nhân viên.
+      operationId: getMyBranchOverview
+      responses:
+        '200':
+          description: Tổng quan cơ sở hiện tại
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BranchOverview'
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+
+  /branch/{id}/overview:
+    get:
+      tags: [Branch]
+      summary: Tổng quan cơ sở — SO/BO/STAFF (1.2b)
+      operationId: getBranchOverview
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: Tổng quan cơ sở
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BranchOverview'
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+
   /branch/{id}:
     get:
       tags: [Branch]
@@ -437,6 +481,29 @@ paths:
 
   # ── Teacher (Module T) ───────────────────────────────────────
 
+  /teachers/my-overview:
+    get:
+      tags: [Teacher]
+      summary: Tổng quan giáo viên hiện tại — TEACHER (T.0)
+      description: |
+        Lấy tổng quan dành cho giáo viên đang đăng nhập: lớp phụ trách, lịch dạy, điểm danh cần xử lý, bài tập, bài nộp chờ chấm và thông báo.
+      operationId: getMyTeacherOverview
+      responses:
+        '200':
+          description: Tổng quan giáo viên
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/TeacherOverview'
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
+
   /teachers:
     post:
       tags: [Teacher]
@@ -567,6 +634,29 @@ paths:
         '404': { $ref: '#/components/responses/NotFoundError' }
 
   # ── Parent (Module P) ────────────────────────────────────────
+
+  /parents/my-overview:
+    get:
+      tags: [Parent]
+      summary: Tổng quan phụ huynh hiện tại — PARENT (P.0)
+      description: |
+        Lấy tổng quan dành cho phụ huynh đang đăng nhập: danh sách con, lịch học, bài tập hiển thị cho phụ huynh, điểm mới, học phí và thông báo.
+      operationId: getMyParentOverview
+      responses:
+        '200':
+          description: Tổng quan phụ huynh
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ParentOverview'
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
 
   /parents:
     post:
@@ -703,6 +793,29 @@ paths:
         '404': { $ref: '#/components/responses/NotFoundError' }
 
   # ── Student (Module 3) ────────────────────────────────────────
+
+  /student/my-overview:
+    get:
+      tags: [Student]
+      summary: Tổng quan học sinh hiện tại — STUDENT (3.0)
+      description: |
+        Lấy tổng quan dành cho học sinh đang đăng nhập: lớp đang học, lịch học, điểm danh, bài tập, điểm, học phí và thông báo.
+      operationId: getMyStudentOverview
+      responses:
+        '200':
+          description: Tổng quan học sinh
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StudentOverview'
+        '401': { $ref: '#/components/responses/UnauthorizedError' }
+        '403': { $ref: '#/components/responses/ForbiddenError' }
+        '404': { $ref: '#/components/responses/NotFoundError' }
 
   /student/create-student:
     post:
@@ -2363,6 +2476,85 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
+    BranchOverview:
+      type: object
+      properties:
+        branch_id: { type: string }
+        branch_code: { type: string }
+        name: { type: string }
+        owner:
+          type: object
+          nullable: true
+          properties:
+            _id: { type: string }
+            full_name: { type: string }
+            email: { type: string, format: email }
+            phone: { type: string }
+            is_active: { type: boolean }
+        contact:
+          type: object
+          properties:
+            email: { type: string, format: email }
+            phone: { type: string }
+            address: { type: string }
+        status:
+          type: object
+          properties:
+            is_active: { type: boolean }
+            deleted_at: { type: string, format: date-time, nullable: true }
+        settings:
+          type: object
+          properties:
+            timezone: { type: string }
+            default_fee_per_session: { type: number }
+            default_session_slots:
+              type: array
+              items:
+                type: object
+            rooms:
+              type: array
+              items:
+                type: object
+        member_summary:
+          type: object
+          properties:
+            total_members: { type: integer }
+            total_accounts: { type: integer }
+            by_status:
+              type: object
+              properties:
+                total: { type: integer }
+                active: { type: integer }
+                inactive: { type: integer }
+                deleted: { type: integer }
+            by_role:
+              type: object
+              additionalProperties:
+                type: object
+                properties:
+                  total: { type: integer }
+                  active: { type: integer }
+                  inactive: { type: integer }
+                  deleted: { type: integer }
+        class_summary:
+          type: object
+          properties:
+            total: { type: integer }
+            by_status:
+              type: object
+              additionalProperties: { type: integer }
+        finance_summary:
+          type: object
+          properties:
+            revenue_this_month: { type: number }
+            invoices_total: { type: integer }
+            invoices_by_status:
+              type: object
+              additionalProperties: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        as_of: { type: string, format: date-time }
+
     CreateBranchRequest:
       type: object
       required: [name, code]
@@ -2443,6 +2635,40 @@ components:
           properties:
             teacherInfo:
               $ref: '#/components/schemas/TeacherInfo'
+
+    TeacherOverview:
+      type: object
+      properties:
+        profile:
+          $ref: '#/components/schemas/Teacher'
+        class_summary:
+          type: object
+          properties:
+            total: { type: integer }
+            active: { type: integer }
+            upcoming: { type: integer }
+            completed: { type: integer }
+            total_students: { type: integer }
+        schedule:
+          type: object
+          properties:
+            today_sessions:
+              type: array
+              items: { type: object }
+            upcoming_sessions:
+              type: array
+              items: { type: object }
+            pending_attendance_count: { type: integer }
+        assignments:
+          type: object
+          properties:
+            active: { type: integer }
+            draft: { type: integer }
+            due_soon: { type: integer }
+            pending_submissions: { type: integer }
+        communication:
+          $ref: '#/components/schemas/CommunicationSummary'
+        as_of: { type: string, format: date-time }
 
     CreateTeacherRequest:
       type: object
@@ -2533,6 +2759,47 @@ components:
             parentInfo:
               $ref: '#/components/schemas/ParentInfo'
 
+    ParentOverview:
+      type: object
+      properties:
+        profile:
+          $ref: '#/components/schemas/Parent'
+        children:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ParentStudentSummary'
+              - type: object
+                properties:
+                  attendance_last_30_days:
+                    $ref: '#/components/schemas/AttendanceSummary'
+        schedule:
+          type: object
+          properties:
+            today_sessions:
+              type: array
+              items: { type: object }
+            upcoming_sessions:
+              type: array
+              items: { type: object }
+        assignments:
+          type: object
+          properties:
+            active_visible:
+              type: array
+              items: { type: object }
+        grades:
+          type: object
+          properties:
+            latest_published:
+              type: array
+              items: { type: object }
+        finance:
+          $ref: '#/components/schemas/FinanceDueSummary'
+        communication:
+          $ref: '#/components/schemas/CommunicationSummary'
+        as_of: { type: string, format: date-time }
+
     CreateParentRequest:
       type: object
       required: [fullName, phone]
@@ -2586,6 +2853,81 @@ components:
               items: { type: string }
 
     # ── Student ───────────────────────────────────────────────────
+
+    AttendanceSummary:
+      type: object
+      properties:
+        total: { type: integer }
+        present: { type: integer }
+        absent: { type: integer }
+        attendance_rate: { type: number, description: Tỷ lệ có mặt theo phần trăm }
+
+    FinanceDueSummary:
+      type: object
+      properties:
+        unpaid_invoices: { type: integer }
+        unpaid_amount: { type: number }
+        by_status:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              count: { type: integer }
+              amount: { type: number }
+
+    CommunicationSummary:
+      type: object
+      properties:
+        unread_notifications: { type: integer }
+        unread_messages: { type: integer }
+
+    StudentOverview:
+      type: object
+      properties:
+        profile:
+          $ref: '#/components/schemas/User'
+        classes:
+          type: object
+          properties:
+            total_active: { type: integer }
+            items:
+              type: array
+              items: { type: object }
+        schedule:
+          type: object
+          properties:
+            today_sessions:
+              type: array
+              items: { type: object }
+            upcoming_sessions:
+              type: array
+              items: { type: object }
+        attendance:
+          allOf:
+            - $ref: '#/components/schemas/AttendanceSummary'
+            - type: object
+              properties:
+                last_30_days_total: { type: integer }
+        assignments:
+          type: object
+          properties:
+            active:
+              type: array
+              items: { type: object }
+            submission_by_status:
+              type: object
+              additionalProperties: { type: integer }
+        grades:
+          type: object
+          properties:
+            latest_published:
+              type: array
+              items: { type: object }
+        finance:
+          $ref: '#/components/schemas/FinanceDueSummary'
+        communication:
+          $ref: '#/components/schemas/CommunicationSummary'
+        as_of: { type: string, format: date-time }
 
     CreateStudentRequest:
       type: object

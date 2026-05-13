@@ -1,20 +1,20 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import MainLayout from '@/components/layout'
+import { NotificationsPage } from '@/features/notifications'
 import { useAuthStore } from '@/stores/authStore'
 
-export const Route = createFileRoute('/_app')({
-  // Guard: chưa đăng nhập thì về /login
+export const Route = createFileRoute('/notifications')({
   beforeLoad: () => {
     const { isAuthenticated } = useAuthStore.getState()
     if (!isAuthenticated) throw redirect({ to: '/login' })
   },
-  component: AppLayout,
+  component: NotificationsRoute,
 })
 
-function AppLayout() {
+function NotificationsRoute() {
   return (
     <MainLayout>
-      <Outlet />
+      <NotificationsPage />
     </MainLayout>
   )
 }

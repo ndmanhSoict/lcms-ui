@@ -18,6 +18,11 @@ api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config
+    const requestUrl = original?.url ?? ''
+    const isAuthRequest =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/refresh')
+
+    if (isAuthRequest) return Promise.reject(error)
 
     if (error.response?.status === 401 && !original._retry) {
       original._retry = true

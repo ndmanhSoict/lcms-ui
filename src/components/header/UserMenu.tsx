@@ -9,12 +9,10 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import {
-  KeyboardArrowDownRounded,
-  LockOutlined,
-  LogoutOutlined,
-  PersonOutlined,
-} from '@mui/icons-material'
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded'
+import LockOutlined from '@mui/icons-material/LockOutlined'
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined'
+import PersonOutlined from '@mui/icons-material/PersonOutlined'
 import { useState } from 'react'
 import { ROLE_COLOR, ROLE_LABEL } from '@/constants/role'
 import type { AuthUser } from '@/types'

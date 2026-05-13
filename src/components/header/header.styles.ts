@@ -1,4 +1,5 @@
 import type { SxProps, Theme } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import { layout } from '@/theme/spacing'
 
 export const styles = {
@@ -60,56 +61,122 @@ export const styles = {
 
   notifPaper: {
     mt: 1,
-    width: 340,
-    maxHeight: 420,
+    width: { xs: 'calc(100vw - 24px)', sm: 420 },
+    maxWidth: 420,
+    maxHeight: 560,
     borderRadius: 3,
-    boxShadow: 12,
+    boxShadow: '0 24px 70px rgba(15, 23, 42, 0.2)',
     overflow: 'hidden',
   } satisfies SxProps<Theme>,
 
   notifHeader: {
-    px: 2.5,
-    py: 1.5,
+    px: 2,
+    py: 1.75,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 1.5,
     borderBottom: '1px solid',
     borderColor: 'divider',
+    background:
+      'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(16, 185, 129, 0.08))',
   } satisfies SxProps<Theme>,
 
   notifEmpty: {
-    py: 5,
+    py: 5.5,
+    px: 2,
     textAlign: 'center',
   } satisfies SxProps<Theme>,
 
-  notifItemRead: {
-    py: 1.5,
-    px: 2.5,
-    alignItems: 'flex-start',
-    gap: 1.5,
-    '&:hover': { bgcolor: 'action.hover' },
+  notifList: {
+    maxHeight: 390,
+    overflowY: 'auto',
+    py: 0.75,
   } satisfies SxProps<Theme>,
 
-  notifItemUnread: {
-    py: 1.5,
-    px: 2.5,
-    alignItems: 'flex-start',
-    gap: 1.5,
-    borderLeft: '3px solid',
-    borderColor: 'primary.main',
-    bgcolor: 'primary.50',
-    '&:hover': { bgcolor: 'action.hover' },
-  } satisfies SxProps<Theme>,
-
-  notifDot: (read: boolean) =>
+  notifItem: (read: boolean, color: string) =>
     ({
-      width: 8,
-      height: 8,
-      borderRadius: '50%',
-      bgcolor: read ? 'transparent' : 'primary.main',
-      mt: 0.75,
-      flexShrink: 0,
+      mx: 1,
+      my: 0.6,
+      py: 1.25,
+      px: 1.25,
+      alignItems: 'center',
+      gap: 1.25,
+      borderRadius: 2,
+      border: '1px solid',
+      borderColor: read ? 'transparent' : alpha(color, 0.2),
+      bgcolor: read ? 'transparent' : alpha(color, 0.08),
+      transition: 'background 160ms ease, transform 160ms ease, border-color 160ms ease',
+      '&:hover': {
+        bgcolor: read ? 'action.hover' : alpha(color, 0.13),
+        borderColor: alpha(color, 0.28),
+        transform: 'translateY(-1px)',
+      },
     }) satisfies SxProps<Theme>,
+
+  notifTypeIcon: (color: string) =>
+    ({
+      width: 38,
+      height: 38,
+      borderRadius: 2,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color,
+      bgcolor: alpha(color, 0.12),
+      flexShrink: 0,
+      '& .MuiSvgIcon-root': {
+        fontSize: 20,
+      },
+    }) satisfies SxProps<Theme>,
+
+  notifTypeChip: (color: string) =>
+    ({
+      height: 20,
+      maxWidth: 74,
+      borderRadius: `${layout.radiusChip}px`,
+      bgcolor: alpha(color, 0.12),
+      color,
+      fontSize: '0.625rem',
+      fontWeight: 850,
+      flexShrink: 0,
+      '& .MuiChip-label': {
+        px: 0.75,
+      },
+    }) satisfies SxProps<Theme>,
+
+  notifItemBody: {
+    minWidth: 0,
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 0.35,
+  } satisfies SxProps<Theme>,
+
+  notifPreview: {
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+    lineHeight: 1.45,
+    whiteSpace: 'normal',
+  } satisfies SxProps<Theme>,
+
+  notifDot: (read: boolean, color: string) =>
+    ({
+      width: 9,
+      height: 9,
+      borderRadius: '50%',
+      bgcolor: read ? 'transparent' : color,
+      boxShadow: read ? 'none' : `0 0 0 5px ${alpha(color, 0.12)}`,
+      flexShrink: 0,
+      ml: 0.25,
+    }) satisfies SxProps<Theme>,
+
+  notifFooter: {
+    p: 1.5,
+    bgcolor: 'background.paper',
+  } satisfies SxProps<Theme>,
 
   // ── User button ──────────────────────────────────────────────────
   userButton: {

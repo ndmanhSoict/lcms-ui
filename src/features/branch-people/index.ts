@@ -1,0 +1,1 @@
+export { BranchPeoplePage } from './BranchPeoplePage'

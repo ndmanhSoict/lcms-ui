@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AuthUser } from '@/types'
+import { normalizeAuthUser } from '@/utils/auth'
 
 interface AuthState {
   user: AuthUser | null
@@ -21,13 +22,24 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       isAuthenticated: false,
 
-      setAuth: (user, accessToken, refreshToken) =>
-        set({ user, accessToken, refreshToken, isAuthenticated: true }),
+      setAuth: (user, accessToken, refreshToken) => {
+        const normalizedUser = normalizeAuthUser(user)
+        localStorage.setItem('accessToken', accessToken)
+        localStorage.setItem('refreshToken', refreshToken)
+        set({ user: normalizedUser, accessToken, refreshToken, isAuthenticated: true })
+      },
 
-      setTokens: (accessToken, refreshToken) => set({ accessToken, refreshToken }),
+      setTokens: (accessToken, refreshToken) => {
+        localStorage.setItem('accessToken', accessToken)
+        localStorage.setItem('refreshToken', refreshToken)
+        set({ accessToken, refreshToken })
+      },
 
-      logout: () =>
-        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
+      logout: () => {
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
+        set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false })
+      },
     }),
     {
       name: 'auth-storage',
@@ -37,6 +49,26 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<AuthState>
+
+        if (!persisted.user) {
+          return { ...currentState, ...persisted }
+        }
+
+        try {
+          return {
+            ...currentState,
+            ...persisted,
+            user: normalizeAuthUser(persisted.user),
+          }
+        } catch {
+          localStorage.removeItem('accessToken')
+          localStorage.removeItem('refreshToken')
+          localStorage.removeItem('auth-storage')
+          return currentState
+        }
+      },
     },
   ),
 )

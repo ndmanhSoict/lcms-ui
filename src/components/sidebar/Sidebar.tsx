@@ -11,7 +11,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { ChevronLeftRounded } from '@mui/icons-material'
+import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import { useAuthStore } from '@/stores/authStore'
 import { useUiStore } from '@/stores/uiStore'
 import { SIDEBAR_CONFIG } from './sidebar.config'

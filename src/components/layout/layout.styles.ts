@@ -19,7 +19,7 @@ export const layoutStyles = {
       minHeight: '100vh',
       paddingTop: `${layout.headerHeight}px`,
       // Trên mobile sidebar là overlay, không ảnh hưởng layout
-      marginLeft: isMobile ? 0 : sidebarOpen ? `${layout.sidebarWidth}px` : `${layout.sidebarCollapsed}px`,
+      // marginLeft: isMobile ? 0 : sidebarOpen ? `${layout.sidebarWidth}px` : `${layout.sidebarCollapsed}px`,
       transition: isMobile ? 'none' : SIDEBAR_TRANSITION,
     }) satisfies SxProps<Theme>,
 

@@ -1,5 +1,5 @@
 import { AppBar, Box, IconButton, Toolbar, Tooltip } from '@mui/material'
-import { Menu as MenuIcon } from '@mui/icons-material'
+import MenuIcon from '@mui/icons-material/Menu'
 import { useNavigate } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useUiStore } from '@/stores/uiStore'
@@ -8,10 +8,6 @@ import HeaderLogo from './HeaderLogo'
 import NotificationMenu from './NotificationMenu'
 import UserMenu from './UserMenu'
 import { styles } from './header.styles'
-import type { Notification } from './NotificationMenu'
-
-// Placeholder — thay bằng useNotifications hook khi có Socket.io
-const MOCK_NOTIFICATIONS: Notification[] = []
 
 export default function Header() {
   const navigate = useNavigate()
@@ -40,7 +36,7 @@ export default function Header() {
 
         <Box sx={styles.spacer} />
 
-        <NotificationMenu notifications={MOCK_NOTIFICATIONS} />
+        <NotificationMenu />
 
         <UserMenu
           user={user}

@@ -153,14 +153,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
 // ── Route prefix theo role ────────────────────────────────────────
 // Khớp với cấu trúc route trong LCMS-Tongquan.md — Section 7
 
-export const ROLE_HOME_ROUTE: Record<UserRole, string> = {
+export const ROLE_HOME_ROUTE = {
   SYSTEM_OWNER: '/admin',
   BRANCH_OWNER: '/branch',
   STAFF:        '/branch',
   TEACHER:      '/teacher',
   STUDENT:      '/student',
   PARENT:       '/parent',
-}
+} as const satisfies Record<UserRole, string>
 
 // ── Helper functions ─────────────────────────────────────────────
 
