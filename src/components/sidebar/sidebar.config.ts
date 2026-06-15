@@ -54,27 +54,27 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           icon: AccountBalanceOutlined,
           path: '/admin/branches',
         },
-        { id: 'so-users', label: 'Người dùng', icon: PeopleOutlined, path: '/admin/users' },
+        // { id: 'so-users', label: 'Người dùng', icon: PeopleOutlined, path: '/admin/users' },
       ],
     },
-    {
-      heading: 'Thống kê',
-      items: [
-        {
-          id: 'so-reports',
-          label: 'Báo cáo hệ thống',
-          icon: BarChartOutlined,
-          path: '/admin/reports',
-        },
-      ],
-    },
-    {
-      heading: 'Hệ thống',
-      items: [
-        { id: 'so-notif', label: 'Thông báo', icon: NotificationsOutlined, path: '/notifications' },
-        { id: 'so-messages', label: 'Tin nhắn', icon: ChatOutlined, path: '/messages' },
-      ],
-    },
+    // {
+    //   heading: 'Thống kê',
+    //   items: [
+    //     {
+    //       id: 'so-reports',
+    //       label: 'Báo cáo hệ thống',
+    //       icon: BarChartOutlined,
+    //       path: '/admin/reports',
+    //     },
+    //   ],
+    // },
+    // {
+    //   heading: 'Hệ thống',
+    //   items: [
+    //     { id: 'so-notif', label: 'Thông báo', icon: NotificationsOutlined, path: '/notifications' },
+    //     { id: 'so-messages', label: 'Tin nhắn', icon: ChatOutlined, path: '/messages' },
+    //   ],
+    // },
   ],
 
   // ── Branch Owner ──────────────────────────────────────────────
@@ -107,12 +107,12 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           icon: EventAvailableOutlined,
           path: '/branch/sessions',
         },
-        {
-          id: 'bo-attendance',
-          label: 'Điểm danh',
-          icon: HowToRegOutlined,
-          path: '/branch/attendance',
-        },
+        // {
+        //   id: 'bo-attendance',
+        //   label: 'Điểm danh',
+        //   icon: HowToRegOutlined,
+        //   path: '/branch/attendance',
+        // },
         {
           id: 'bo-evaluations',
           label: 'Phiếu đánh giá',
@@ -190,12 +190,12 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           icon: EventAvailableOutlined,
           path: '/branch/sessions',
         },
-        {
-          id: 'staff-attendance',
-          label: 'Điểm danh',
-          icon: HowToRegOutlined,
-          path: '/branch/attendance',
-        },
+        // {
+        //   id: 'staff-attendance',
+        //   label: 'Điểm danh',
+        //   icon: HowToRegOutlined,
+        //   path: '/branch/attendance',
+        // },
         {
           id: 'staff-evaluations',
           label: 'Phiếu đánh giá',
