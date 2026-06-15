@@ -28,7 +28,10 @@ export interface AssignmentSubmission {
   score: number | null
   maxScore: number | null
   feedback: string
+  feedbackAttachmentUrls: string[]
   gradedAt: string
+  resubmitCount: number
+  canResubmit: boolean
 }
 
 export interface SubmissionAnswer {
@@ -51,6 +54,8 @@ export interface AssignmentItem {
   autoGrade: boolean
   releaseScoreAfterDueDate: boolean
   scoreReleased: boolean
+  answersReleased: boolean
+  answersReleasedAt: string
   status: string
   submissionCount: number
   gradedCount: number

@@ -40,6 +40,10 @@ interface AssignmentDto {
   releaseScoreAfterDueDate?: boolean
   score_released?: boolean
   scoreReleased?: boolean
+  answers_released?: boolean
+  answersReleased?: boolean
+  answers_released_at?: string
+  answersReleasedAt?: string
   status?: string
   submission_count?: number
   submissionCount?: number
@@ -69,8 +73,14 @@ interface SubmissionDto {
   max_score?: number | null
   maxScore?: number | null
   feedback?: string | null
+  feedback_attachment_urls?: string[]
+  feedbackAttachmentUrls?: string[]
   graded_at?: string
   gradedAt?: string
+  resubmit_count?: number
+  resubmitCount?: number
+  can_resubmit?: boolean
+  canResubmit?: boolean
 }
 
 function isRecord(value: unknown): value is RawRecord {
@@ -169,7 +179,12 @@ function normalizeSubmission(item: RawRecord | null | undefined): AssignmentSubm
     score: nullableNumber(item.score),
     maxScore: nullableNumber(item.maxScore ?? item.max_score),
     feedback: firstText(item.feedback),
+    feedbackAttachmentUrls: stringArray(
+      item.feedbackAttachmentUrls ?? item.feedback_attachment_urls
+    ),
     gradedAt: firstText(item.gradedAt, item.graded_at),
+    resubmitCount: numberValue(item.resubmitCount ?? item.resubmit_count),
+    canResubmit: item.canResubmit === true || item.can_resubmit === true,
   }
 }
 
@@ -191,6 +206,8 @@ function normalizeAssignment(item: AssignmentDto, className?: string): Assignmen
     releaseScoreAfterDueDate:
       item.releaseScoreAfterDueDate === true || item.release_score_after_due_date === true,
     scoreReleased: item.scoreReleased !== false && item.score_released !== false,
+    answersReleased: item.answersReleased === true || item.answers_released === true,
+    answersReleasedAt: firstText(item.answersReleasedAt, item.answers_released_at),
     status: firstText(item.status) || 'active',
     submissionCount: numberValue(item.submissionCount ?? item.submission_count),
     gradedCount: numberValue(item.gradedCount ?? item.graded_count),
@@ -259,10 +276,12 @@ export async function submitAssignment(params: {
   contentText: string
   answers: SubmissionAnswer[]
   files: File[]
+  retainedAttachmentUrls?: string[]
 }) {
   const formData = new FormData()
   formData.append('content_text', params.contentText)
   formData.append('answers', JSON.stringify(params.answers))
+  formData.append('attachment_urls', JSON.stringify(params.retainedAttachmentUrls ?? []))
   params.files.forEach((file) => formData.append('attachments', file))
 
   const { data } = await api.post<ApiResponse<SubmissionDto>>(
@@ -287,11 +306,22 @@ export async function gradeSubmission(params: {
   submissionId: string
   score: number
   feedback: string
+  feedbackImages: File[]
 }) {
-  await api.patch<ApiResponse>(`/submissions/${params.submissionId}/grade`, {
-    score: params.score,
-    feedback: params.feedback,
+  const formData = new FormData()
+  formData.append('score', String(params.score))
+  formData.append('feedback', params.feedback)
+  params.feedbackImages.forEach((file) => formData.append('feedback_images', file))
+  await api.patch<ApiResponse>(`/submissions/${params.submissionId}/grade`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
   })
+}
+
+export async function releaseAssignmentAnswers(assignmentId: string) {
+  const { data } = await api.patch<ApiResponse<AssignmentDto>>(
+    `/assignments/${assignmentId}/release-answers`
+  )
+  return data.data ? normalizeAssignment(data.data) : null
 }
 
 export function resolveAttachmentUrl(url: string) {

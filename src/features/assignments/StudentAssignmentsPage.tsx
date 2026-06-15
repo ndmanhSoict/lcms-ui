@@ -58,8 +58,8 @@ export function StudentAssignmentsPage() {
   const user = useAuthStore((state) => state.user)
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState<AssignmentItem | null>(null)
-  const [answers, setAnswers] = useState<SubmissionAnswer[]>([])
-  const [contentText, setContentText] = useState('')
+  const [answers, setAnswers] = useState<SubmissionAnswer[] | null>(null)
+  const [contentText, setContentText] = useState<string | null>(null)
   const [files, setFiles] = useState<File[]>([])
 
   const overviewQuery = useQuery({
@@ -87,6 +87,8 @@ export function StudentAssignmentsPage() {
   })
 
   const assignment = detailQuery.data ?? selected
+  const effectiveAnswers = answers ?? assignment?.mySubmission?.answers ?? []
+  const effectiveContentText = contentText ?? assignment?.mySubmission?.contentText ?? ''
   const assignments = assignmentsQuery.data ?? EMPTY_ASSIGNMENTS
   const summary = useMemo(
     () => ({
@@ -105,33 +107,39 @@ export function StudentAssignmentsPage() {
       if (!assignment) throw new Error('Chưa chọn bài tập.')
       return submitAssignment({
         assignmentId: assignment.id,
-        contentText,
-        answers,
+        contentText: effectiveContentText,
+        answers: effectiveAnswers,
         files,
+        retainedAttachmentUrls: assignment.mySubmission?.attachmentUrls ?? [],
       })
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['assignments'] })
       setSelected(null)
-      setAnswers([])
-      setContentText('')
+      setAnswers(null)
+      setContentText(null)
       setFiles([])
     },
   })
 
   const setAnswer = (questionId: string, value: string | string[]) => {
     setAnswers((current) => {
-      const next = current.filter((answer) => answer.questionId !== questionId)
+      const source = current ?? assignment?.mySubmission?.answers ?? []
+      const next = source.filter((answer) => answer.questionId !== questionId)
       return [...next, { questionId, value }]
     })
   }
 
   const openAssignment = (item: AssignmentItem) => {
     setSelected(item)
-    setAnswers([])
-    setContentText('')
+    setAnswers(null)
+    setContentText(null)
     setFiles([])
   }
+
+  const canSubmit = Boolean(
+    assignment && (!assignment.mySubmission || assignment.mySubmission.canResubmit)
+  )
 
   return (
     <Stack sx={s.page}>
@@ -187,7 +195,13 @@ export function StudentAssignmentsPage() {
               <Box key={item.id} sx={s.sessionCard(item.mySubmission ? '#10B981' : '#F59E0B')}>
                 <Box sx={s.timeBox(item.mySubmission ? '#10B981' : '#F59E0B')}>
                   <Typography variant="caption" fontWeight={950}>
-                    {item.mySubmission ? 'Đã nộp' : 'Cần làm'}
+                    {item.answersReleased
+                      ? 'Đã mở đáp án'
+                      : item.mySubmission?.canResubmit
+                        ? 'Có thể làm lại'
+                        : item.mySubmission
+                          ? 'Đã nộp'
+                          : 'Cần làm'}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" fontWeight={850}>
                     {item.mySubmission?.score != null ? `${item.mySubmission.score} điểm` : ''}
@@ -217,7 +231,11 @@ export function StudentAssignmentsPage() {
                   </Typography>
                   <Stack direction="row" spacing={1} mt={1.5} flexWrap="wrap" useFlexGap>
                     <Button size="small" variant="contained" onClick={() => openAssignment(item)}>
-                      {item.mySubmission ? 'Xem bài' : 'Làm bài'}
+                      {item.mySubmission?.canResubmit
+                        ? 'Làm lại'
+                        : item.mySubmission
+                          ? 'Xem bài'
+                          : 'Làm bài'}
                     </Button>
                     {item.attachmentUrls.map((url, index) => (
                       <DocumentAttachment
@@ -245,7 +263,15 @@ export function StudentAssignmentsPage() {
           icon={<AssignmentTurnedInOutlined />}
           title={assignment?.title ?? 'Bài tập'}
           helper={`${assignment?.className || 'Lớp học'} · Hạn nộp: ${formatDate(assignment?.dueDate)}`}
-          chipLabel={assignment?.mySubmission ? 'Đã nộp' : 'Cần làm'}
+          chipLabel={
+            assignment?.answersReleased
+              ? 'Đã mở đáp án'
+              : assignment?.mySubmission?.canResubmit
+                ? 'Có thể làm lại'
+                : assignment?.mySubmission
+                  ? 'Đã nộp'
+                  : 'Cần làm'
+          }
           tone={assignment?.mySubmission ? 'success' : 'primary'}
           tooltip="Có thể trả lời câu hỏi trực tuyến hoặc nộp file bài làm nếu giáo viên yêu cầu."
           onClose={() => setSelected(null)}
@@ -256,7 +282,9 @@ export function StudentAssignmentsPage() {
           ) : (
             <Stack spacing={2} mt={1}>
               {submitMutation.isError && (
-                <Alert severity="error">Không nộp được bài. Có thể bạn đã nộp bài này rồi.</Alert>
+                <Alert severity="error">
+                  Không nộp được bài. Vui lòng kiểm tra thời hạn hoặc trạng thái mở đáp án.
+                </Alert>
               )}
               <Typography component="div" variant="body2" color="text.secondary">
                 <MathText text={assignment.description || 'Không có mô tả'} />
@@ -271,14 +299,22 @@ export function StudentAssignmentsPage() {
                 ))}
               </Stack>
 
-              {assignment.mySubmission ? (
+              {assignment.mySubmission && (
                 <Stack spacing={1.5}>
-                  {assignment.autoGrade && !assignment.scoreReleased && (
-                    <Alert severity="info">
-                      Bài đã được hệ thống ghi nhận và chấm tự động. Điểm sẽ hiển thị sau hạn nộp{' '}
-                      {formatDate(assignment.dueDate)}.
+                  {assignment.answersReleased && (
+                    <Alert severity="success">
+                      Giáo viên đã mở đáp án. Bạn có thể xem đáp án đúng và không thể làm lại bài
+                      này nữa.
                     </Alert>
                   )}
+                  {assignment.autoGrade &&
+                    !assignment.scoreReleased &&
+                    !assignment.answersReleased && (
+                      <Alert severity="info">
+                        Bài đã được hệ thống ghi nhận và chấm tự động. Điểm sẽ hiển thị sau hạn nộp{' '}
+                        {formatDate(assignment.dueDate)}.
+                      </Alert>
+                    )}
                   <Alert
                     severity={assignment.mySubmission.status === 'graded' ? 'success' : 'info'}
                   >
@@ -304,78 +340,117 @@ export function StudentAssignmentsPage() {
                       ))}
                     </Stack>
                   )}
-                </Stack>
-              ) : (
-                <>
-                  {assignment.questions.map((question, index) => {
-                    const currentValue = getAnswerValue(answers, question.id)
-                    return (
-                      <Paper key={question.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                        <Typography component="div" fontWeight={950}>
-                          Câu {index + 1}: <MathText text={question.prompt} />
-                        </Typography>
-                        {question.type === 'short_text' ? (
-                          <TextField
-                            fullWidth
-                            multiline
-                            minRows={2}
-                            label="Câu trả lời"
-                            sx={{ mt: 1.5 }}
-                            value={typeof currentValue === 'string' ? currentValue : ''}
-                            onChange={(event) => setAnswer(question.id, event.target.value)}
-                            helperText="Nhập câu trả lời ngắn gọn, rõ ý."
+                  {assignment.mySubmission.feedbackAttachmentUrls.length > 0 && (
+                    <Box>
+                      <Typography variant="subtitle2" fontWeight={900} mb={1}>
+                        Ảnh nhận xét của giáo viên
+                      </Typography>
+                      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                        {assignment.mySubmission.feedbackAttachmentUrls.map((url, index) => (
+                          <DocumentAttachment
+                            key={url}
+                            document={{
+                              name: `Ảnh nhận xét ${index + 1}`,
+                              url: resolveAttachmentUrl(url),
+                            }}
+                            label={`Ảnh nhận xét ${index + 1}`}
                           />
-                        ) : question.type === 'single_choice' ? (
-                          <RadioGroup
-                            value={typeof currentValue === 'string' ? currentValue : ''}
-                            onChange={(event) => setAnswer(question.id, event.target.value)}
-                          >
-                            {question.options.map((option) => (
-                              <FormControlLabel
-                                key={option.id}
-                                value={option.id}
-                                control={<Radio />}
-                                label={<MathText text={option.text} />}
-                              />
-                            ))}
-                          </RadioGroup>
-                        ) : (
-                          <Stack mt={1}>
-                            {question.options.map((option) => {
-                              const values = Array.isArray(currentValue) ? currentValue : []
-                              return (
-                                <FormControlLabel
-                                  key={option.id}
-                                  control={
-                                    <Checkbox
-                                      checked={values.includes(option.id)}
-                                      onChange={(event) =>
-                                        setAnswer(
-                                          question.id,
-                                          event.target.checked
-                                            ? [...values, option.id]
-                                            : values.filter((value) => value !== option.id)
-                                        )
-                                      }
-                                    />
+                        ))}
+                      </Stack>
+                    </Box>
+                  )}
+                </Stack>
+              )}
+
+              {assignment.questions.map((question, index) => {
+                const currentValue = getAnswerValue(effectiveAnswers, question.id)
+                return (
+                  <Paper key={question.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                    <Typography component="div" fontWeight={950}>
+                      Câu {index + 1}: <MathText text={question.prompt} />
+                    </Typography>
+                    {question.type === 'short_text' ? (
+                      <TextField
+                        fullWidth
+                        multiline
+                        minRows={2}
+                        label="Câu trả lời"
+                        sx={{ mt: 1.5 }}
+                        value={typeof currentValue === 'string' ? currentValue : ''}
+                        disabled={!canSubmit}
+                        onChange={(event) => setAnswer(question.id, event.target.value)}
+                        helperText="Nhập câu trả lời ngắn gọn, rõ ý."
+                      />
+                    ) : question.type === 'single_choice' ? (
+                      <RadioGroup
+                        value={typeof currentValue === 'string' ? currentValue : ''}
+                        onChange={(event) => setAnswer(question.id, event.target.value)}
+                      >
+                        {question.options.map((option) => (
+                          <FormControlLabel
+                            key={option.id}
+                            value={option.id}
+                            control={<Radio />}
+                            disabled={!canSubmit}
+                            label={
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <MathText text={option.text} />
+                                {assignment.answersReleased && option.isCorrect && (
+                                  <Chip size="small" color="success" label="Đáp án đúng" />
+                                )}
+                              </Stack>
+                            }
+                          />
+                        ))}
+                      </RadioGroup>
+                    ) : (
+                      <Stack mt={1}>
+                        {question.options.map((option) => {
+                          const values = Array.isArray(currentValue) ? currentValue : []
+                          return (
+                            <FormControlLabel
+                              key={option.id}
+                              control={
+                                <Checkbox
+                                  checked={values.includes(option.id)}
+                                  disabled={!canSubmit}
+                                  onChange={(event) =>
+                                    setAnswer(
+                                      question.id,
+                                      event.target.checked
+                                        ? [...values, option.id]
+                                        : values.filter((value) => value !== option.id)
+                                    )
                                   }
-                                  label={<MathText text={option.text} />}
                                 />
-                              )
-                            })}
-                          </Stack>
-                        )}
-                      </Paper>
-                    )
-                  })}
-                  <TextField
-                    label="Ghi chú bài làm"
-                    multiline
-                    minRows={3}
-                    value={contentText}
-                    onChange={(event) => setContentText(event.target.value)}
-                    helperText="Có thể ghi thêm cách làm, lưu ý hoặc lời nhắn cho giáo viên."
-                  />
+                              }
+                              label={
+                                <Stack direction="row" spacing={1} alignItems="center">
+                                  <MathText text={option.text} />
+                                  {assignment.answersReleased && option.isCorrect && (
+                                    <Chip size="small" color="success" label="Đáp án đúng" />
+                                  )}
+                                </Stack>
+                              }
+                            />
+                          )
+                        })}
+                      </Stack>
+                    )}
+                  </Paper>
+                )
+              })}
+              <TextField
+                label="Ghi chú bài làm"
+                multiline
+                minRows={3}
+                value={effectiveContentText}
+                disabled={!canSubmit}
+                onChange={(event) => setContentText(event.target.value)}
+                helperText="Có thể ghi thêm cách làm, lưu ý hoặc lời nhắn cho giáo viên."
+              />
+              {canSubmit && (
+                <>
                   <Tooltip title="Chọn ảnh, PDF hoặc Word từ máy để nộp kèm bài làm">
                     <Button component="label" variant="outlined" startIcon={<AttachFileOutlined />}>
                       Upload ảnh/PDF/Word bài làm
@@ -397,7 +472,7 @@ export function StudentAssignmentsPage() {
         </DialogContent>
         <AppDialogActions>
           <Button onClick={() => setSelected(null)}>Đóng</Button>
-          {assignment && !assignment.mySubmission && (
+          {assignment && canSubmit && (
             <Tooltip title="Gửi bài làm cho giáo viên">
               <span>
                 <Button
@@ -405,7 +480,7 @@ export function StudentAssignmentsPage() {
                   disabled={submitMutation.isPending}
                   onClick={() => submitMutation.mutate()}
                 >
-                  Nộp bài
+                  {assignment.mySubmission ? 'Nộp lại' : 'Nộp bài'}
                 </Button>
               </span>
             </Tooltip>

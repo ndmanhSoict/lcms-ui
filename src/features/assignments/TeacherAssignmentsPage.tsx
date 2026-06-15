@@ -29,6 +29,7 @@ import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined'
 import DeleteOutlineOutlined from '@mui/icons-material/DeleteOutlineOutlined'
 import DoneAllOutlined from '@mui/icons-material/DoneAllOutlined'
 import GradeOutlined from '@mui/icons-material/GradeOutlined'
+import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined'
 import QuizOutlined from '@mui/icons-material/QuizOutlined'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import {
@@ -47,6 +48,7 @@ import {
   getAssignmentSubmissions,
   getClassAssignments,
   gradeSubmission,
+  releaseAssignmentAnswers,
   resolveAttachmentUrl,
 } from './assignments.api'
 import type {
@@ -228,6 +230,8 @@ export function TeacherAssignmentsPage() {
   const [viewTarget, setViewTarget] = useState<AssignmentSubmission | null>(null)
   const [score, setScore] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [feedbackImages, setFeedbackImages] = useState<File[]>([])
+  const [releaseTarget, setReleaseTarget] = useState<AssignmentItem | null>(null)
 
   const classesQuery = useQuery({
     queryKey: ['teacher', 'class-options', teacherId],
@@ -279,6 +283,7 @@ export function TeacherAssignmentsPage() {
         submissionId: gradeTarget.id,
         score: Number(score),
         feedback,
+        feedbackImages,
       })
     },
     onSuccess: async () => {
@@ -286,6 +291,24 @@ export function TeacherAssignmentsPage() {
       setGradeTarget(null)
       setScore('')
       setFeedback('')
+      setFeedbackImages([])
+    },
+  })
+
+  const releaseAnswersMutation = useMutation({
+    mutationFn: () => {
+      if (!releaseTarget) throw new Error('Chưa chọn bài tập.')
+      return releaseAssignmentAnswers(releaseTarget.id)
+    },
+    onSuccess: async () => {
+      const releasedId = releaseTarget?.id
+      await queryClient.invalidateQueries({ queryKey: ['assignments'] })
+      setSelectedAssignment((current) =>
+        current && current.id === releasedId
+          ? { ...current, answersReleased: true, answersReleasedAt: new Date().toISOString() }
+          : current
+      )
+      setReleaseTarget(null)
     },
   })
 
@@ -303,6 +326,7 @@ export function TeacherAssignmentsPage() {
     setGradeTarget(submission)
     setScore(submission.score?.toString() ?? '')
     setFeedback(submission.feedback)
+    setFeedbackImages([])
   }
 
   const getAnswerDisplay = (question: AssignmentQuestion, submission: AssignmentSubmission) => {
@@ -517,6 +541,9 @@ export function TeacherAssignmentsPage() {
                       {assignment.autoGrade && (
                         <Chip size="small" color="success" label="Chấm tự động" />
                       )}
+                      {assignment.answersReleased && (
+                        <Chip size="small" color="info" label="Đã mở đáp án" />
+                      )}
                       <Chip size="small" label={`${assignment.questions.length} câu hỏi`} />
                       <Chip
                         size="small"
@@ -539,12 +566,34 @@ export function TeacherAssignmentsPage() {
           ) : (
             <Stack spacing={2}>
               <Box>
-                <Typography variant="h6" fontWeight={950}>
-                  {selectedAssignment.title}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {selectedAssignment.description || 'Không có mô tả'}
-                </Typography>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  gap={1.5}
+                >
+                  <Box>
+                    <Typography variant="h6" fontWeight={950}>
+                      {selectedAssignment.title}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {selectedAssignment.description || 'Không có mô tả'}
+                    </Typography>
+                  </Box>
+                  {selectedAssignment.answersReleased ? (
+                    <Chip color="success" label="Đáp án đã mở" />
+                  ) : (
+                    <Tooltip title="Sau khi mở, học sinh xem được đáp án và không thể làm lại bài">
+                      <Button
+                        variant="contained"
+                        color="warning"
+                        startIcon={<LockOpenOutlined />}
+                        onClick={() => setReleaseTarget(selectedAssignment)}
+                      >
+                        Mở đáp án
+                      </Button>
+                    </Tooltip>
+                  )}
+                </Stack>
                 {selectedAssignment.attachmentUrls.length > 0 && (
                   <Stack direction="row" spacing={1} mt={1.5} flexWrap="wrap" useFlexGap>
                     {selectedAssignment.attachmentUrls.map((url, index) => (
@@ -1111,11 +1160,27 @@ export function TeacherAssignmentsPage() {
               </Box>
 
               {viewTarget.status === 'graded' && (
-                <Alert severity="success">
-                  Điểm: {viewTarget.score ?? 0}/
-                  {viewTarget.maxScore ?? selectedAssignment.maxScore ?? 10}
-                  {viewTarget.feedback ? ` · Nhận xét: ${viewTarget.feedback}` : ''}
-                </Alert>
+                <Stack spacing={1.5}>
+                  <Alert severity="success">
+                    Điểm: {viewTarget.score ?? 0}/
+                    {viewTarget.maxScore ?? selectedAssignment.maxScore ?? 10}
+                    {viewTarget.feedback ? ` · Nhận xét: ${viewTarget.feedback}` : ''}
+                  </Alert>
+                  {viewTarget.feedbackAttachmentUrls.length > 0 && (
+                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                      {viewTarget.feedbackAttachmentUrls.map((url, index) => (
+                        <DocumentAttachment
+                          key={url}
+                          document={{
+                            name: `Ảnh nhận xét ${index + 1}`,
+                            url: resolveAttachmentUrl(url),
+                          }}
+                          label={`Ảnh nhận xét ${index + 1}`}
+                        />
+                      ))}
+                    </Stack>
+                  )}
+                </Stack>
               )}
             </Stack>
           )}
@@ -1168,6 +1233,22 @@ export function TeacherAssignmentsPage() {
               onChange={(event) => setFeedback(event.target.value)}
               helperText="Gợi ý phần đúng, phần cần sửa hoặc hướng làm tiếp theo."
             />
+            <Tooltip title="Chọn một hoặc nhiều ảnh minh họa cho phần nhận xét">
+              <Button component="label" variant="outlined" startIcon={<AttachFileOutlined />}>
+                Upload ảnh nhận xét
+                <Box
+                  component="input"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  sx={{ display: 'none' }}
+                  onChange={(event) => setFeedbackImages(Array.from(event.target.files ?? []))}
+                />
+              </Button>
+            </Tooltip>
+            {feedbackImages.length > 0 && (
+              <Alert severity="info">Đã chọn {feedbackImages.length} ảnh nhận xét.</Alert>
+            )}
           </Stack>
         </DialogContent>
         <AppDialogActions>
@@ -1183,6 +1264,41 @@ export function TeacherAssignmentsPage() {
               </Button>
             </span>
           </Tooltip>
+        </AppDialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(releaseTarget)}
+        onClose={() => setReleaseTarget(null)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: appDialogPaperSx }}
+      >
+        <AppDialogHeader
+          icon={<LockOpenOutlined />}
+          title="Mở đáp án bài tập"
+          helper={releaseTarget?.title || 'Bài tập'}
+          chipLabel="Không thể hoàn tác"
+          tone="warning"
+          tooltip="Học sinh sẽ xem được đáp án và không thể nộp lại sau thao tác này."
+          onClose={() => setReleaseTarget(null)}
+        />
+        <DialogContent dividers sx={dialogContentSx}>
+          <Alert severity="warning">
+            Sau khi mở đáp án, học sinh có thể xem đáp án đúng, bài làm và ảnh nhận xét của giáo
+            viên. Bài tập sẽ bị khóa nộp lại.
+          </Alert>
+        </DialogContent>
+        <AppDialogActions>
+          <Button onClick={() => setReleaseTarget(null)}>Hủy</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={releaseAnswersMutation.isPending}
+            onClick={() => releaseAnswersMutation.mutate()}
+          >
+            Xác nhận mở đáp án
+          </Button>
         </AppDialogActions>
       </Dialog>
     </Stack>
