@@ -168,6 +168,88 @@ export const adminBranchesStyles = {
     borderRadius: `${layout.radiusDialog}px`,
   } satisfies SxProps<Theme>,
 
+  createDialogTitle: {
+    pb: 2.25,
+    borderBottom: '1px solid',
+    borderColor: 'divider',
+    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.04),
+  } satisfies SxProps<Theme>,
+
+  dialogIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: `${layout.radiusButton}px`,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    color: 'primary.main',
+    bgcolor: 'background.paper',
+    border: '1px solid',
+    borderColor: 'divider',
+    boxShadow: 1,
+  } satisfies SxProps<Theme>,
+
+  titleHelper: {
+    mt: 0.35,
+    color: 'text.secondary',
+    lineHeight: 1.55,
+    maxWidth: 660,
+  } satisfies SxProps<Theme>,
+
+  createHelperAlert: {
+    borderRadius: `${layout.radiusButton}px`,
+    alignItems: 'flex-start',
+    '& .MuiAlert-message': {
+      lineHeight: 1.55,
+    },
+  } satisfies SxProps<Theme>,
+
+  createStepGrid: {
+    display: 'grid',
+    gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+    gap: 1.25,
+  } satisfies SxProps<Theme>,
+
+  createStepItem: {
+    p: 1.5,
+    borderRadius: `${layout.radiusButton}px`,
+    border: '1px solid',
+    borderColor: 'divider',
+    bgcolor: 'background.default',
+    display: 'flex',
+    gap: 1.25,
+    minWidth: 0,
+  } satisfies SxProps<Theme>,
+
+  stepIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: `${layout.radiusButton}px`,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    color: 'primary.main',
+    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.08),
+  } satisfies SxProps<Theme>,
+
+  ownerAccountPanel: {
+    p: 2.25,
+    borderRadius: `${layout.radiusCard}px`,
+    border: '1px solid',
+    borderColor: 'divider',
+    bgcolor: 'background.paper',
+  } satisfies SxProps<Theme>,
+
+  passwordAdornment: {
+    gap: 0.5,
+    '& .MuiIconButton-root': {
+      width: 36,
+      height: 36,
+    },
+  } satisfies SxProps<Theme>,
+
   formGrid: {
     display: 'grid',
     gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },

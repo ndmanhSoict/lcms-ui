@@ -5,6 +5,7 @@ import type {
   PeopleKind,
   PersonItem,
   PersonListResult,
+  StaffFormValues,
   StudentFormValues,
   TeacherFormValues,
 } from './types'
@@ -62,9 +63,25 @@ interface PersonDto {
     studentIds?: unknown[]
     student_ids?: unknown[]
   }
+  studentInfo?: {
+    schoolName?: string
+    school_name?: string
+    grade?: number
+  }
+  student_info?: {
+    schoolName?: string
+    school_name?: string
+    grade?: number
+  }
+}
+
+interface CreateStudentResponse {
+  student?: PersonDto
+  parent?: PersonDto
 }
 
 const endpointByKind: Record<PeopleKind, string> = {
+  staffs: '/user/all',
   students: '/student/all',
   teachers: '/teachers',
   parents: '/parents',
@@ -86,6 +103,7 @@ function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: numbe
 function normalizePerson(item: PersonDto, fallbackRole: PersonItem['role']): PersonItem {
   const teacherInfo = item.teacherInfo ?? item.teacher_info
   const parentInfo = item.parentInfo ?? item.parent_info
+  const studentInfo = item.studentInfo ?? item.student_info
   const studentIds = (parentInfo?.studentIds ?? parentInfo?.student_ids ?? [])
     .map((student) => {
       if (typeof student === 'string') return student
@@ -104,13 +122,15 @@ function normalizePerson(item: PersonDto, fallbackRole: PersonItem['role']): Per
     fullName: item.fullName ?? item.full_name ?? 'Chưa đặt tên',
     email: item.email ?? '',
     phone: item.phone ?? '',
-    role: item.role ?? fallbackRole,
+    role: String(item.role ?? fallbackRole).toUpperCase() as PersonItem['role'],
     branchId: item.branchId ?? item.branch_id ?? '',
     userCode: item.userCode ?? item.user_code ?? '',
     isActive: Boolean(item.isActive ?? item.is_active ?? true),
     createdAt: item.createdAt ?? item.created_at,
     dateOfBirth: item.dateOfBirth ?? item.date_of_birth,
     gender: item.gender,
+    schoolName: studentInfo?.schoolName ?? studentInfo?.school_name,
+    grade: studentInfo?.grade,
     subjects: teacherInfo?.subjects ?? [],
     joinDate: teacherInfo?.joinDate ?? teacherInfo?.join_date,
     relationship: parentInfo?.relationship,
@@ -120,6 +140,7 @@ function normalizePerson(item: PersonDto, fallbackRole: PersonItem['role']): Per
 }
 
 function fallbackRole(kind: PeopleKind): PersonItem['role'] {
+  if (kind === 'staffs') return 'STAFF'
   if (kind === 'teachers') return 'TEACHER'
   if (kind === 'parents') return 'PARENT'
   return 'STUDENT'
@@ -130,7 +151,7 @@ function cleanObject<T extends Record<string, unknown>>(payload: T): T {
     Object.entries(payload).filter(([, value]) => {
       if (Array.isArray(value)) return value.length > 0
       return value !== '' && value !== undefined && value !== null
-    }),
+    })
   ) as T
 }
 
@@ -139,7 +160,10 @@ function toIdArray(value: unknown): string[] {
     return value.map((item) => String(item)).filter(Boolean)
   }
   if (typeof value === 'string') {
-    return value.split(',').map((item) => item.trim()).filter(Boolean)
+    return value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
   }
   return []
 }
@@ -161,6 +185,7 @@ export async function getPeople(params: {
       isActive: params.isActive || undefined,
       subject: params.subject || undefined,
       relationship: params.relationship || undefined,
+      role: params.kind === 'staffs' ? 'staff' : undefined,
     },
   })
 
@@ -173,33 +198,72 @@ export async function getPeople(params: {
 export async function createStudent(values: StudentFormValues, branchId: string) {
   const parentPayload = values.createParent
     ? cleanObject({
-        create: true,
         fullName: values.parentFullName.trim(),
-        full_name: values.parentFullName.trim(),
         email: values.parentEmail.trim(),
         phone: values.parentPhone.trim(),
         password: values.parentPassword,
         relationship: values.parentRelationship || undefined,
       })
-    : { create: false }
+    : undefined
 
   const studentPayload = cleanObject({
     fullName: values.fullName.trim(),
-    full_name: values.fullName.trim(),
     email: values.email.trim(),
     phone: values.phone.trim(),
     password: values.password,
     branchId,
-    branch_id: branchId,
     dateOfBirth: values.dateOfBirth,
-    date_of_birth: values.dateOfBirth,
+    gender: values.gender || undefined,
+    schoolName: values.schoolName.trim(),
+    grade: values.grade ? Number(values.grade) : undefined,
     parent: parentPayload,
   })
 
-  const { data } = await api.post<ApiResponse<PersonDto>>('/student/create-student', studentPayload)
+  const { data } = await api.post<ApiResponse<CreateStudentResponse>>(
+    '/student/create-student',
+    studentPayload
+  )
   if (!data.data) throw new Error(data.message || 'Không tạo được học sinh.')
 
-  return normalizePerson(data.data, 'STUDENT')
+  return normalizePerson(data.data.student ?? {}, 'STUDENT')
+}
+
+export async function createStaff(values: StaffFormValues, branchId: string) {
+  const payload = cleanObject({
+    fullName: values.fullName.trim(),
+    email: values.email.trim(),
+    phone: values.phone.trim(),
+    password: values.password,
+    branchId,
+    role: 'staff',
+    dateOfBirth: values.dateOfBirth,
+    gender: values.gender || undefined,
+  })
+
+  const { data } = await api.post<ApiResponse<PersonDto>>('/user/create-user', payload)
+  if (!data.data) throw new Error(data.message || 'Không tạo được nhân viên.')
+  return normalizePerson(data.data, 'STAFF')
+}
+
+export async function updateStaff(id: string, values: StaffFormValues) {
+  const payload = cleanObject({
+    fullName: values.fullName.trim(),
+    phone: values.phone.trim(),
+    dateOfBirth: values.dateOfBirth,
+    gender: values.gender || undefined,
+  })
+
+  const { data } = await api.patch<ApiResponse<PersonDto>>(`/user/${id}`, payload)
+  if (!data.data) throw new Error(data.message || 'Không cập nhật được nhân viên.')
+  return normalizePerson(data.data, 'STAFF')
+}
+
+export async function updateAccountStatus(id: string, isActive: boolean) {
+  const { data } = await api.patch<ApiResponse<{ isActive: boolean }>>(`/user/${id}/status`, {
+    isActive,
+  })
+
+  return data.data?.isActive ?? isActive
 }
 
 export async function updateStudent(id: string, values: StudentFormValues) {
@@ -210,6 +274,8 @@ export async function updateStudent(id: string, values: StudentFormValues) {
     phone: values.phone.trim(),
     dateOfBirth: values.dateOfBirth,
     date_of_birth: values.dateOfBirth,
+    schoolName: values.schoolName.trim(),
+    grade: values.grade ? Number(values.grade) : undefined,
   })
 
   const { data } = await api.patch<ApiResponse<PersonDto>>(`/student/${id}`, payload)

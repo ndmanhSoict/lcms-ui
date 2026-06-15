@@ -112,7 +112,7 @@ export function TeacherSessionsPage() {
       getTeacherSessions({
         teacherId: teacherId ?? '',
         page,
-        limit: 10,
+        limit: 50,
         classId: classId || undefined,
         from: from || undefined,
         to: to || undefined,

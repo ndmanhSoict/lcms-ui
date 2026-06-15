@@ -1,6 +1,6 @@
 import { api } from '@/lib/axios'
 import type { ApiResponse } from '@/types'
-import type { StudentScheduleSession } from './types'
+import type { StudentScheduleMaterial, StudentScheduleSession } from './types'
 
 type RawRecord = Record<string, unknown>
 
@@ -31,6 +31,17 @@ interface StudentScheduleDto {
   room_name?: string
   location?: string
   address?: string
+  materials?: MaterialDto[]
+}
+
+interface MaterialDto {
+  name?: string
+  url?: string
+  mimeType?: string
+  mime_type?: string
+  size?: number
+  uploadedAt?: string
+  uploaded_at?: string
 }
 
 function isRecord(value: unknown): value is RawRecord {
@@ -47,6 +58,10 @@ function text(value: unknown): string {
 
 function firstText(...values: unknown[]) {
   return values.map(text).find(Boolean) ?? ''
+}
+
+function arrayValue<T>(value: T[] | undefined): T[] {
+  return Array.isArray(value) ? value : []
 }
 
 function normalizeLocation(item: StudentScheduleDto) {
@@ -70,6 +85,16 @@ function normalizeLocation(item: StudentScheduleDto) {
       branch.name,
     ) || 'Cơ sở học tập'
   )
+}
+
+function normalizeMaterial(item: MaterialDto): StudentScheduleMaterial {
+  return {
+    name: item.name || 'Tài liệu buổi học',
+    url: item.url || '',
+    mimeType: item.mimeType ?? item.mime_type,
+    size: item.size,
+    uploadedAt: item.uploadedAt ?? item.uploaded_at,
+  }
 }
 
 function normalizeSession(item: StudentScheduleDto): StudentScheduleSession {
@@ -96,6 +121,7 @@ function normalizeSession(item: StudentScheduleDto): StudentScheduleSession {
     status: firstText(item.status) || 'scheduled',
     attendanceStatus: firstText(item.attendanceStatus, item.attendance_status) || 'pending',
     location: normalizeLocation(item),
+    materials: arrayValue(item.materials).map(normalizeMaterial),
   }
 }
 

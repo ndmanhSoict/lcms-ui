@@ -7,6 +7,7 @@ import type {
   ClassStudent,
   PaginationMeta,
   SessionFormValues,
+  WeeklyScheduleSlot,
   UserOption,
 } from './types'
 
@@ -36,6 +37,12 @@ interface ClassDto {
   teacherId?: string | { _id?: string; fullName?: string; full_name?: string; email?: string }
   teacher_id?: string
   teacher?: { _id?: string; fullName?: string; full_name?: string; email?: string }
+  roomId?: string | { _id?: string; code?: string; capacity?: number; detail?: string }
+  room_id?: string
+  roomSnapshot?: { code?: string; capacity?: number; detail?: string }
+  room_snapshot?: { code?: string; capacity?: number; detail?: string }
+  roomCode?: string
+  room_code?: string
   subjectName?: string
   subject_name?: string
   subject?: {
@@ -51,10 +58,26 @@ interface ClassDto {
   maxStudents?: number
   max_students?: number
   schedule?: string
+  weeklySchedule?: WeeklyScheduleSlot[]
+  weekly_schedule?: WeeklyScheduleSlot[]
   startDate?: string
   start_date?: string
   endDate?: string
   end_date?: string
+  courseInfo?: {
+    startDate?: string
+    endDate?: string
+    totalSessions?: number
+    completedSessions?: number
+    feePerCourse?: number
+  }
+  course_info?: {
+    startDate?: string
+    endDate?: string
+    totalSessions?: number
+    completedSessions?: number
+    feePerCourse?: number
+  }
   tuitionFee?: number
   tuition_fee?: number
   createdAt?: string
@@ -115,6 +138,24 @@ function toNumber(value: number | string | undefined) {
   return Number(value ?? 0)
 }
 
+const DAY_LABELS: Record<number, string> = {
+  0: 'CN',
+  1: 'Thứ 2',
+  2: 'Thứ 3',
+  3: 'Thứ 4',
+  4: 'Thứ 5',
+  5: 'Thứ 6',
+  6: 'Thứ 7',
+}
+
+function formatWeeklySchedule(slots: WeeklyScheduleSlot[] = []) {
+  if (!slots.length) return ''
+  const sorted = [...slots].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
+  return sorted
+    .map((slot) => `${DAY_LABELS[slot.dayOfWeek] ?? `Thứ ${slot.dayOfWeek}`} · ${slot.startTime}-${slot.endTime}`)
+    .join(', ')
+}
+
 function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: number): PaginationMeta {
   const totalItems = meta?.totalItems ?? meta?.total ?? 0
   const totalPages = meta?.totalPages ?? meta?.total_pages ?? 1
@@ -133,9 +174,18 @@ function getTeacherId(item: ClassDto) {
   return item.teacherId ?? item.teacher_id ?? item.teacher?._id ?? ''
 }
 
+function getRoomId(item: ClassDto) {
+  if (typeof item.roomId === 'object') return item.roomId._id ?? ''
+  return item.roomId ?? item.room_id ?? ''
+}
+
 function normalizeClass(item: ClassDto): ClassItem {
   const teacher =
     typeof item.teacherId === 'object' ? item.teacherId : item.teacher
+  const room = typeof item.roomId === 'object' ? item.roomId : undefined
+  const roomSnapshot = item.roomSnapshot ?? item.room_snapshot
+  const weeklySchedule = item.weeklySchedule ?? item.weekly_schedule ?? []
+  const courseInfo = item.courseInfo ?? item.course_info
 
   return {
     id: item._id ?? item.id ?? '',
@@ -144,15 +194,19 @@ function normalizeClass(item: ClassDto): ClassItem {
     branchId: item.branchId ?? item.branch_id ?? '',
     teacherId: getTeacherId(item),
     teacherName: teacher?.fullName ?? teacher?.full_name,
+    roomId: getRoomId(item),
+    roomCode: room?.code ?? roomSnapshot?.code ?? item.roomCode ?? item.room_code ?? '',
+    roomCapacity: toNumber(room?.capacity ?? roomSnapshot?.capacity),
     subjectName: item.subject?.name ?? item.subject?.subjectName ?? item.subjectName ?? item.subject_name ?? '',
     classType: item.classType ?? item.class_type ?? 'ongoing',
     status: item.status ?? 'active',
     studentCount: toNumber(item.studentCount ?? item.student_count),
     maxStudents: toNumber(item.maxStudents ?? item.max_students),
-    schedule: item.schedule ?? '',
-    startDate: item.startDate ?? item.start_date,
-    endDate: item.endDate ?? item.end_date,
+    schedule: item.schedule ?? formatWeeklySchedule(weeklySchedule),
+    startDate: item.startDate ?? item.start_date ?? courseInfo?.startDate,
+    endDate: item.endDate ?? item.end_date ?? courseInfo?.endDate,
     tuitionFee: toNumber(item.tuitionFee ?? item.tuition_fee),
+    weeklySchedule,
     createdAt: item.createdAt,
   }
 }
@@ -198,6 +252,14 @@ function normalizeSession(item: SessionDto): ClassSession {
 
 function toClassPayload(values: ClassFormValues, branchId: string) {
   const subjectName = values.subjectName.trim()
+  const weeklySchedule = values.scheduleDays.map((dayOfWeek) => ({
+    dayOfWeek,
+    startTime: values.startTime,
+    endTime: values.endTime,
+    roomId: values.roomId,
+  }))
+  const schedule = formatWeeklySchedule(weeklySchedule)
+  const tuitionFee = Number(values.tuitionFee || 0)
 
   return {
     branchId,
@@ -212,17 +274,53 @@ function toClassPayload(values: ClassFormValues, branchId: string) {
     },
     teacherId: values.teacherId,
     teacher_id: values.teacherId,
+    roomId: values.roomId,
+    room_id: values.roomId,
     subjectName,
     subject_name: subjectName,
     maxStudents: values.maxStudents ? Number(values.maxStudents) : undefined,
     max_students: values.maxStudents ? Number(values.maxStudents) : undefined,
-    schedule: values.schedule.trim() || undefined,
+    schedule,
+    weeklySchedule,
+    weekly_schedule: weeklySchedule,
+    studentIds: values.studentIds,
+    student_ids: values.studentIds,
     startDate: values.startDate || undefined,
     start_date: values.startDate || undefined,
     endDate: values.endDate || undefined,
     end_date: values.endDate || undefined,
-    tuitionFee: Number(values.tuitionFee || 0),
-    tuition_fee: Number(values.tuitionFee || 0),
+    courseInfo: values.classType === 'course'
+      ? {
+          startDate: values.startDate,
+          endDate: values.endDate,
+          totalSessions: 0,
+          completedSessions: 0,
+          feePerCourse: tuitionFee,
+        }
+      : undefined,
+    course_info: values.classType === 'course'
+      ? {
+          startDate: values.startDate,
+          endDate: values.endDate,
+          totalSessions: 0,
+          completedSessions: 0,
+          feePerCourse: tuitionFee,
+        }
+      : undefined,
+    ongoingInfo: values.classType === 'ongoing'
+      ? {
+          feePerSession: tuitionFee,
+          billingCycle: 'monthly',
+        }
+      : undefined,
+    ongoing_info: values.classType === 'ongoing'
+      ? {
+          feePerSession: tuitionFee,
+          billingCycle: 'monthly',
+        }
+      : undefined,
+    tuitionFee,
+    tuition_fee: tuitionFee,
   }
 }
 
@@ -274,7 +372,7 @@ export async function closeClass(id: string) {
   await api.patch<ApiResponse>(`/class/${id}/close`)
 }
 
-export async function getClassStudents(classId: string, page = 1, limit = 20) {
+export async function getClassStudents(classId: string, page = 1, limit = 50) {
   const { data } = await api.get<ListResponse<ClassStudentDto>>(`/class/${classId}/students`, {
     params: { page, limit, status: 'active' },
   })
@@ -323,7 +421,7 @@ export async function leaveClass(payload: {
   })
 }
 
-export async function getClassSessions(classId: string, page = 1, limit = 20) {
+export async function getClassSessions(classId: string, page = 1, limit = 50) {
   const { data } = await api.get<ListResponse<SessionDto>>(`/classes/${classId}/sessions`, {
     params: { page, limit },
   })

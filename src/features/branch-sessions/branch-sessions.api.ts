@@ -1,7 +1,7 @@
 import { api } from '@/lib/axios'
 import type { ApiResponse } from '@/types'
 import { getClasses } from '@/features/branch-classes/branch-classes.api'
-import type { ClassOption, SessionFormValues, SessionItem, SessionListResult } from './types'
+import type { ClassOption, SessionFormValues, SessionItem, SessionListResult, SessionMaterial } from './types'
 
 interface BackendMeta {
   totalItems?: number
@@ -26,6 +26,12 @@ interface SessionDto {
   branch_id?: string
   teacherId?: string
   teacher_id?: string
+  roomId?: string | { _id?: string; code?: string; capacity?: number; detail?: string }
+  room_id?: string
+  roomSnapshot?: { code?: string; capacity?: number; detail?: string }
+  room_snapshot?: { code?: string; capacity?: number; detail?: string }
+  roomCode?: string
+  room_code?: string
   sessionDate?: string
   session_date?: string
   startTime?: string
@@ -36,15 +42,26 @@ interface SessionDto {
   status?: SessionItem['status']
   attendanceStatus?: SessionItem['attendanceStatus']
   attendance_status?: SessionItem['attendanceStatus']
+  materials?: MaterialDto[]
   createdAt?: string
   created_at?: string
+}
+
+interface MaterialDto {
+  name?: string
+  url?: string
+  mimeType?: string
+  mime_type?: string
+  size?: number
+  uploadedAt?: string
+  uploaded_at?: string
 }
 
 const EMPTY_META = {
   totalItems: 0,
   totalPages: 1,
   currentPage: 1,
-  limit: 10,
+  limit: 50,
 }
 
 function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: number) {
@@ -56,7 +73,23 @@ function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: numbe
   }
 }
 
+function arrayValue<T>(value: T[] | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
+function normalizeMaterial(item: MaterialDto): SessionMaterial {
+  return {
+    name: item.name || 'Tài liệu buổi học',
+    url: item.url || '',
+    mimeType: item.mimeType ?? item.mime_type,
+    size: item.size,
+    uploadedAt: item.uploadedAt ?? item.uploaded_at,
+  }
+}
+
 function normalizeSession(item: SessionDto, classOption?: ClassOption): SessionItem {
+  const room = typeof item.roomId === 'object' ? item.roomId : undefined
+  const roomSnapshot = item.roomSnapshot ?? item.room_snapshot
   return {
     id: item._id ?? item.id ?? '',
     classId: item.classId ?? item.class_id ?? classOption?.id ?? '',
@@ -65,12 +98,16 @@ function normalizeSession(item: SessionDto, classOption?: ClassOption): SessionI
     branchId: item.branchId ?? item.branch_id ?? classOption?.branchId ?? '',
     teacherId: item.teacherId ?? item.teacher_id ?? classOption?.teacherId ?? '',
     teacherName: classOption?.teacherName ?? item.teacherId ?? item.teacher_id ?? '',
+    roomId: (typeof item.roomId === 'string' ? item.roomId : item.room_id) ?? room?._id ?? classOption?.roomId ?? '',
+    roomCode: room?.code ?? roomSnapshot?.code ?? item.roomCode ?? item.room_code ?? classOption?.roomCode ?? '',
+    roomCapacity: Number(room?.capacity ?? roomSnapshot?.capacity ?? classOption?.roomCapacity ?? 0),
     sessionDate: item.sessionDate ?? item.session_date ?? '',
     startTime: item.startTime ?? item.start_time ?? '',
     endTime: item.endTime ?? item.end_time ?? '',
     topic: item.topic ?? '',
     status: item.status ?? 'scheduled',
     attendanceStatus: item.attendanceStatus ?? item.attendance_status ?? 'pending',
+    materials: arrayValue(item.materials).map(normalizeMaterial),
     createdAt: item.createdAt ?? item.created_at,
   }
 }
@@ -87,6 +124,8 @@ function toPayload(values: SessionFormValues, branchId?: string) {
     start_time: values.startTime,
     endTime: values.endTime,
     end_time: values.endTime,
+    roomId: values.roomId,
+    room_id: values.roomId,
     topic: values.topic.trim() || undefined,
     status: values.status || undefined,
   }
@@ -101,6 +140,9 @@ export async function getClassOptions(): Promise<ClassOption[]> {
     branchId: item.branchId,
     teacherId: item.teacherId,
     teacherName: item.teacherName,
+    roomId: item.roomId,
+    roomCode: item.roomCode,
+    roomCapacity: item.roomCapacity,
   }))
 }
 
@@ -126,7 +168,7 @@ export async function getClassSessions(params: {
   )
 
   return {
-    data: (data.data ?? []).map((item) => normalizeSession(item, params.classOption)),
+    data: arrayValue(data.data).map((item) => normalizeSession(item, params.classOption)),
     meta: normalizeMeta(data.meta, page, limit),
   }
 }
@@ -197,7 +239,7 @@ export async function createSession(values: SessionFormValues, classOption: Clas
 
 export async function updateSession(sessionId: string, values: SessionFormValues, classOption: ClassOption) {
   const { data } = await api.patch<ApiResponse<SessionDto>>(
-    `/classes/${values.classId}/sessions/${sessionId}`,
+    `/sessions/${sessionId}`,
     toPayload(values, classOption.branchId),
   )
   if (!data.data) throw new Error(data.message || 'Không cập nhật được buổi học.')

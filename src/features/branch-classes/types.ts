@@ -3,6 +3,14 @@ export type EnrollmentStatus = 'active' | 'left' | 'completed'
 export type SessionStatus = 'scheduled' | 'ongoing' | 'completed' | 'cancelled'
 export type AttendanceSubmitStatus = 'pending' | 'submitted'
 
+export interface WeeklyScheduleSlot {
+  dayOfWeek: number
+  startTime: string
+  endTime: string
+  roomId?: string
+  roomCode?: string
+}
+
 export interface PaginationMeta {
   totalItems: number
   totalPages: number
@@ -17,6 +25,9 @@ export interface ClassItem {
   branchId: string
   teacherId: string
   teacherName?: string
+  roomId: string
+  roomCode: string
+  roomCapacity: number
   subjectName: string
   classType: 'course' | 'ongoing'
   status: ClassStatus
@@ -26,6 +37,7 @@ export interface ClassItem {
   startDate?: string
   endDate?: string
   tuitionFee: number
+  weeklySchedule: WeeklyScheduleSlot[]
   createdAt?: string
 }
 
@@ -33,13 +45,18 @@ export interface ClassFormValues {
   name: string
   code: string
   teacherId: string
+  roomId: string
   subjectName: string
   classType: 'course' | 'ongoing'
   maxStudents: string
   schedule: string
+  scheduleDays: number[]
+  startTime: string
+  endTime: string
   startDate: string
   endDate: string
   tuitionFee: string
+  studentIds: string[]
 }
 
 export interface UserOption {

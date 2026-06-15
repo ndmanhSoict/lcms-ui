@@ -83,6 +83,10 @@ function nullableNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
+function arrayValue(value: unknown) {
+  return Array.isArray(value) ? value : []
+}
+
 function normalizeStatusMap(value: Record<string, number> | undefined) {
   return Object.fromEntries(
     Object.entries(value ?? {}).map(([key, count]) => [key, numberValue(count)]),
@@ -186,16 +190,15 @@ function normalizeStudentOverview(data: StudentOverviewDto | undefined): Student
     profile: (data?.profile as StudentOverviewData['profile']) ?? null,
     classes: {
       totalActive: numberValue(data?.classes?.total_active ?? data?.classes?.totalActive),
-      items: (data?.classes?.items ?? []).map(normalizeClass),
+      items: arrayValue(data?.classes?.items).map(normalizeClass),
     },
     schedule: {
-      todaySessions: (data?.schedule?.today_sessions ?? data?.schedule?.todaySessions ?? []).map(
+      todaySessions: arrayValue(data?.schedule?.today_sessions ?? data?.schedule?.todaySessions).map(
         normalizeSession,
       ),
-      upcomingSessions: (
+      upcomingSessions: arrayValue(
         data?.schedule?.upcoming_sessions ??
-        data?.schedule?.upcomingSessions ??
-        []
+        data?.schedule?.upcomingSessions,
       ).map(normalizeSession),
     },
     attendance: {
@@ -210,16 +213,15 @@ function normalizeStudentOverview(data: StudentOverviewDto | undefined): Student
       ),
     },
     assignments: {
-      active: (data?.assignments?.active ?? []).map(normalizeAssignment),
+      active: arrayValue(data?.assignments?.active).map(normalizeAssignment),
       submissionByStatus: normalizeStatusMap(
         data?.assignments?.submission_by_status ?? data?.assignments?.submissionByStatus,
       ),
     },
     grades: {
-      latestPublished: (
+      latestPublished: arrayValue(
         data?.grades?.latest_published ??
-        data?.grades?.latestPublished ??
-        []
+        data?.grades?.latestPublished,
       ).map(normalizeGrade),
     },
     finance: {

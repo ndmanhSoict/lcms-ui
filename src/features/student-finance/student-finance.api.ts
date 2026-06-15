@@ -1,6 +1,7 @@
 import { api } from '@/lib/axios'
 import type { ApiResponse } from '@/types'
-import type { StudentInvoice } from './types'
+import { getUrlQueryParams, logVnpayDebug, logVnpayUrlQueryParams } from '@/utils/vnpay-debug'
+import type { StudentInvoice, StudentPaymentHistory } from './types'
 
 type RawRecord = Record<string, unknown>
 
@@ -33,6 +34,10 @@ interface InvoiceDto {
   billing_period?: string
   totalAmount?: number
   total_amount?: number
+  paidAmount?: number
+  paid_amount?: number
+  remainingAmount?: number
+  remaining_amount?: number
   status?: string
   paidAt?: string | null
   paid_at?: string | null
@@ -49,6 +54,39 @@ interface InvoiceDto {
 interface PaymentLinkDto {
   payment_url?: string
   paymentUrl?: string
+}
+
+interface PaymentHistoryDto {
+  _id?: string
+  id?: string
+  invoice_id?: string
+  invoiceId?: string
+  invoice_code?: string
+  invoiceCode?: string
+  billing_period?: string
+  billingPeriod?: string
+  payment_method?: string
+  paymentMethod?: string
+  amount?: number
+  status?: string
+  received_at?: string | null
+  receivedAt?: string | null
+  created_at?: string
+  createdAt?: string
+  vnpay_ref?: string | null
+  vnpayRef?: string | null
+  vnpay_transaction_no?: string | null
+  vnpayTransactionNo?: string | null
+  vnpay_response_code?: string | null
+  vnpayResponseCode?: string | null
+  vnpay_response_message?: string | null
+  vnpayResponseMessage?: string | null
+  vnpay_transaction_status?: string | null
+  vnpayTransactionStatus?: string | null
+  vnpay_transaction_message?: string | null
+  vnpayTransactionMessage?: string | null
+  failure_message?: string | null
+  failureMessage?: string | null
 }
 
 function isRecord(value: unknown): value is RawRecord {
@@ -84,6 +122,8 @@ function normalizeInvoice(item: InvoiceDto): StudentInvoice {
   const classInfo = record(item.classId ?? item.class_id)
   const classSnapshot = record(item.classSnapshot ?? item.class_snapshot)
   const student = record(item.studentId ?? item.student_id)
+  const totalAmount = numberValue(item.totalAmount ?? item.total_amount)
+  const paidAmount = numberValue(item.paidAmount ?? item.paid_amount)
 
   return {
     id: firstText(item.id, item._id),
@@ -100,13 +140,37 @@ function normalizeInvoice(item: InvoiceDto): StudentInvoice {
         classInfo.subject_name,
       ) || 'Học phí lớp học',
     billingPeriod: firstText(item.billingPeriod, item.billing_period),
-    totalAmount: numberValue(item.totalAmount ?? item.total_amount),
+    totalAmount,
+    paidAmount,
+    remainingAmount:
+      numberValue(item.remainingAmount ?? item.remaining_amount) || Math.max(0, totalAmount - paidAmount),
     tuitionFee: numberValue(classSnapshot.tuitionFee ?? classSnapshot.tuition_fee),
     status: firstText(item.status) || 'unpaid',
     paidAt: firstText(item.paidAt, item.paid_at),
     paymentMethod: firstText(item.paymentMethod, item.payment_method),
     vnpayTransactionRef: firstText(item.vnpayTransactionRef, item.vnpay_transaction_ref),
     createdAt: firstText(item.createdAt, item.created_at),
+  }
+}
+
+function normalizePaymentHistory(item: PaymentHistoryDto): StudentPaymentHistory {
+  return {
+    id: firstText(item.id, item._id),
+    invoiceId: firstText(item.invoiceId, item.invoice_id),
+    invoiceCode: firstText(item.invoiceCode, item.invoice_code) || 'Chưa có mã',
+    billingPeriod: firstText(item.billingPeriod, item.billing_period),
+    paymentMethod: firstText(item.paymentMethod, item.payment_method),
+    amount: numberValue(item.amount),
+    status: firstText(item.status) || 'pending',
+    receivedAt: firstText(item.receivedAt, item.received_at),
+    createdAt: firstText(item.createdAt, item.created_at),
+    vnpayRef: firstText(item.vnpayRef, item.vnpay_ref),
+    vnpayTransactionNo: firstText(item.vnpayTransactionNo, item.vnpay_transaction_no),
+    vnpayResponseCode: firstText(item.vnpayResponseCode, item.vnpay_response_code),
+    vnpayResponseMessage: firstText(item.vnpayResponseMessage, item.vnpay_response_message),
+    vnpayTransactionStatus: firstText(item.vnpayTransactionStatus, item.vnpay_transaction_status),
+    vnpayTransactionMessage: firstText(item.vnpayTransactionMessage, item.vnpay_transaction_message),
+    failureMessage: firstText(item.failureMessage, item.failure_message),
   }
 }
 
@@ -137,13 +201,52 @@ export async function getStudentInvoices(params: {
   }
 }
 
+export async function getStudentPaymentHistory(params: {
+  studentId: string
+  page?: number
+  limit?: number
+}) {
+  const page = params.page ?? 1
+  const limit = params.limit ?? 50
+  const { data } = await api.get<ListResponse<PaymentHistoryDto>>('/payments', {
+    params: {
+      page,
+      limit,
+      student_id: params.studentId,
+    },
+  })
+
+  return {
+    data: (data.data ?? []).map(normalizePaymentHistory),
+    meta: normalizeMeta(data.meta, page, limit),
+  }
+}
+
 export async function createVnpayPayment(invoiceId: string, returnUrl: string) {
+  const requestBody = {
+    return_url: returnUrl,
+  }
+
+  logVnpayDebug('[FE][VNPay][student][create-payment request]', {
+    invoice_id: invoiceId,
+    body: requestBody,
+    return_url_query_params: getUrlQueryParams(returnUrl),
+  })
+
   const { data } = await api.post<ApiResponse<PaymentLinkDto>>(
     `/invoices/${invoiceId}/vnpay/create-payment`,
-    {
-      return_url: returnUrl,
-    },
+    requestBody,
   )
 
-  return firstText(data.data?.payment_url, data.data?.paymentUrl)
+  const paymentUrl = firstText(data.data?.payment_url, data.data?.paymentUrl)
+
+  logVnpayDebug('[FE][VNPay][student][create-payment response]', {
+    invoice_id: invoiceId,
+    response_data: data.data,
+  })
+  if (paymentUrl) {
+    logVnpayUrlQueryParams('[FE][VNPay][student][payment-url query params]', paymentUrl)
+  }
+
+  return paymentUrl
 }

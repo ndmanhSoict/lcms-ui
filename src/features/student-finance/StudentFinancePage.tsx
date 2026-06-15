@@ -25,9 +25,10 @@ import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined'
 import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined'
 import { WelcomeBanner } from '@/app/components/welcome-banner'
 import { useAuthStore } from '@/stores/authStore'
-import { createVnpayPayment, getStudentInvoices } from './student-finance.api'
+import { flushVnpayDebugLogs, logVnpayDebug, logVnpayUrlQueryParams } from '@/utils/vnpay-debug'
+import { createVnpayPayment, getStudentInvoices, getStudentPaymentHistory } from './student-finance.api'
 import { studentFinanceStyles as s } from './student-finance.styles'
-import type { InvoiceStatus, InvoiceSummary, StudentInvoice } from './types'
+import type { InvoiceStatus, InvoiceSummary, PaymentStatus, StudentInvoice, StudentPaymentHistory } from './types'
 
 type FilterStatus = 'all' | 'unpaid' | 'overdue' | 'paid' | 'cancelled'
 
@@ -40,6 +41,7 @@ const currencyFormatter = new Intl.NumberFormat('vi-VN', {
 
 const STATUS_LABEL: Record<string, string> = {
   unpaid: 'Chưa thanh toán',
+  partial: 'Thanh toán một phần',
   paid: 'Đã thanh toán',
   overdue: 'Quá hạn',
   cancelled: 'Đã hủy',
@@ -48,6 +50,13 @@ const STATUS_LABEL: Record<string, string> = {
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cash: 'Tiền mặt',
   vnpay: 'VNPay',
+}
+
+const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  pending: 'Đang chờ',
+  success: 'Thành công',
+  failed: 'Thất bại',
+  refunded: 'Đã hoàn tiền',
 }
 
 function formatNumber(value: number) {
@@ -85,14 +94,41 @@ function getStatusLabel(status: InvoiceStatus) {
 function getStatusColor(status: InvoiceStatus) {
   if (status === 'paid') return '#10B981'
   if (status === 'overdue') return '#EF4444'
+  if (status === 'partial') return '#4F8EF7'
   if (status === 'cancelled') return '#64748B'
   return '#F59E0B'
+}
+
+function getPaymentStatusColor(status: PaymentStatus) {
+  if (status === 'success') return '#10B981'
+  if (status === 'failed') return '#EF4444'
+  if (status === 'refunded') return '#4F8EF7'
+  return '#F59E0B'
+}
+
+function getVnpayResult() {
+  flushVnpayDebugLogs('[FE][VNPay][student][stored debug logs]')
+
+  const params = new URLSearchParams(window.location.search)
+  const status = params.get('vnpay_status')
+  if (!status) return null
+
+  logVnpayDebug('[FE][VNPay][student][return query params]', Object.fromEntries(params.entries()))
+
+  return {
+    status,
+    invoiceCode: params.get('invoice_code') ?? '',
+    message: params.get('message') ?? '',
+    responseCode: params.get('response_code') ?? '',
+    transactionStatus: params.get('transaction_status') ?? '',
+  }
 }
 
 function buildSummary(invoices: StudentInvoice[]): InvoiceSummary {
   return invoices.reduce(
     (summary, invoice) => {
       const amount = invoice.totalAmount
+      const remainingAmount = invoice.remainingAmount || amount
       summary.totalInvoices += 1
       summary.totalAmount += amount
 
@@ -100,12 +136,12 @@ function buildSummary(invoices: StudentInvoice[]): InvoiceSummary {
         summary.paidAmount += amount
         summary.paidCount += 1
       } else if (invoice.status === 'overdue') {
-        summary.overdueAmount += amount
+        summary.overdueAmount += remainingAmount
         summary.overdueCount += 1
       } else if (invoice.status === 'cancelled') {
         summary.cancelledCount += 1
       } else {
-        summary.unpaidAmount += amount
+        summary.unpaidAmount += remainingAmount
         summary.unpaidCount += 1
       }
 
@@ -121,7 +157,7 @@ function buildSummary(invoices: StudentInvoice[]): InvoiceSummary {
       unpaidCount: 0,
       overdueCount: 0,
       cancelledCount: 0,
-    },
+    }
   )
 }
 
@@ -154,21 +190,29 @@ function InvoiceList({
     <Stack sx={s.invoiceList}>
       {invoices.map((invoice) => {
         const color = getStatusColor(invoice.status)
-        const canPayOnline = invoice.status === 'unpaid' || invoice.status === 'overdue'
+        const canPayOnline = ['unpaid', 'partial', 'overdue'].includes(invoice.status)
 
         return (
           <Box key={invoice.id || invoice.invoiceCode} sx={s.invoiceCard(color)}>
             <Box minWidth={0}>
               <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent="space-between">
                 <Box minWidth={0}>
-                  <Typography variant="subtitle1" fontWeight={950} sx={{ overflowWrap: 'anywhere' }}>
+                  <Typography
+                    variant="subtitle1"
+                    fontWeight={950}
+                    sx={{ overflowWrap: 'anywhere' }}
+                  >
                     {invoice.invoiceCode}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" noWrap>
                     {invoice.subjectName} · {formatBillingPeriod(invoice.billingPeriod)}
                   </Typography>
                 </Box>
-                <Chip size="small" label={getStatusLabel(invoice.status)} sx={s.statusChip(color)} />
+                <Chip
+                  size="small"
+                  label={getStatusLabel(invoice.status)}
+                  sx={s.statusChip(color)}
+                />
               </Stack>
 
               <Box sx={s.invoiceMetaGrid}>
@@ -177,7 +221,7 @@ function InvoiceList({
                     Số tiền
                   </Typography>
                   <Typography variant="subtitle2" fontWeight={950}>
-                    {formatCurrency(invoice.totalAmount)}
+                    {formatCurrency(invoice.remainingAmount || invoice.totalAmount)}
                   </Typography>
                 </Box>
                 <Box sx={s.metaItem}>
@@ -206,9 +250,18 @@ function InvoiceList({
               </Typography>
             </Box>
 
-            <Stack spacing={1} alignItems={{ xs: 'stretch', lg: 'flex-end' }} justifyContent="center">
-              <Typography variant="h6" fontWeight={950} color={color} textAlign={{ xs: 'left', lg: 'right' }}>
-                {formatCurrency(invoice.totalAmount)}
+            <Stack
+              spacing={1}
+              alignItems={{ xs: 'stretch', lg: 'flex-end' }}
+              justifyContent="center"
+            >
+              <Typography
+                variant="h6"
+                fontWeight={950}
+                color={color}
+                textAlign={{ xs: 'left', lg: 'right' }}
+              >
+                {formatCurrency(invoice.remainingAmount || invoice.totalAmount)}
               </Typography>
               <Button
                 variant={canPayOnline ? 'contained' : 'outlined'}
@@ -227,9 +280,69 @@ function InvoiceList({
   )
 }
 
+function PaymentHistoryList({ payments }: { payments: StudentPaymentHistory[] }) {
+  if (!payments.length) {
+    return (
+      <Box sx={s.emptyState}>
+        <Stack alignItems="center" spacing={1.25}>
+          <ReceiptLongOutlined color="disabled" />
+          <Typography variant="subtitle2" fontWeight={900}>
+            Chưa có giao dịch
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Các lần thanh toán VNPay hoặc tiền mặt sẽ được ghi nhận tại đây.
+          </Typography>
+        </Stack>
+      </Box>
+    )
+  }
+
+  return (
+    <Stack spacing={1.25}>
+      {payments.map((payment) => {
+        const color = getPaymentStatusColor(payment.status)
+        const message =
+          payment.failureMessage ||
+          payment.vnpayResponseMessage ||
+          payment.vnpayTransactionMessage ||
+          (payment.status === 'success' ? 'Giao dịch đã được ghi nhận' : 'Đang chờ kết quả')
+
+        return (
+          <Box key={payment.id || `${payment.invoiceCode}-${payment.createdAt}`} sx={s.sideCard(color)}>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1.5}>
+              <Box minWidth={0}>
+                <Typography variant="subtitle2" fontWeight={950} sx={{ overflowWrap: 'anywhere' }}>
+                  {payment.invoiceCode}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {(PAYMENT_METHOD_LABEL[payment.paymentMethod] ?? payment.paymentMethod) || 'Thanh toán'} ·{' '}
+                  {formatDateTime(payment.receivedAt || payment.createdAt)}
+                </Typography>
+              </Box>
+              <Chip
+                size="small"
+                label={PAYMENT_STATUS_LABEL[payment.status] ?? payment.status}
+                sx={s.statusChip(color)}
+              />
+            </Stack>
+            <Typography variant="h6" fontWeight={950} color={color} mt={1}>
+              {formatCurrency(payment.amount)}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              {message}
+              {payment.vnpayResponseCode ? ` · Mã VNPay: ${payment.vnpayResponseCode}` : ''}
+            </Typography>
+          </Box>
+        )
+      })}
+    </Stack>
+  )
+}
+
 export function StudentFinancePage() {
   const user = useAuthStore((state) => state.user)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
+  const vnpayResult = useMemo(() => getVnpayResult(), [])
 
   const invoicesQuery = useQuery({
     queryKey: ['students', user?.id, 'invoices'],
@@ -240,22 +353,37 @@ export function StudentFinancePage() {
     enabled: Boolean(user?.id),
   })
 
+  const paymentsQuery = useQuery({
+    queryKey: ['students', user?.id, 'payments'],
+    queryFn: () => {
+      if (!user?.id) throw new Error('Thiếu thông tin học sinh.')
+      return getStudentPaymentHistory({ studentId: user.id, page: 1, limit: 50 })
+    },
+    enabled: Boolean(user?.id),
+  })
+
   const paymentMutation = useMutation({
     mutationFn: (invoice: StudentInvoice) =>
       createVnpayPayment(invoice.id, `${window.location.origin}/student/finance`),
     onSuccess: (paymentUrl) => {
-      if (paymentUrl) window.location.href = paymentUrl
+      if (!paymentUrl) return
+
+      logVnpayUrlQueryParams('[FE][VNPay][student][before redirect query params]', paymentUrl)
+      window.setTimeout(() => {
+        window.location.href = paymentUrl
+      }, 800)
     },
   })
 
-  const invoices = invoicesQuery.data?.data ?? []
+  const invoices = useMemo(() => invoicesQuery.data?.data ?? [], [invoicesQuery.data?.data])
+  const payments = useMemo(() => paymentsQuery.data?.data ?? [], [paymentsQuery.data?.data])
   const summary = useMemo(() => buildSummary(invoices), [invoices])
   const filteredInvoices = useMemo(
     () =>
       filterStatus === 'all'
         ? invoices
         : invoices.filter((invoice) => invoice.status === filterStatus),
-    [filterStatus, invoices],
+    [filterStatus, invoices]
   )
   const settledPercent = summary.totalAmount ? (summary.paidAmount / summary.totalAmount) * 100 : 0
 
@@ -307,8 +435,8 @@ export function StudentFinancePage() {
             Theo dõi học phí của {user?.fullName ?? 'học sinh'}
           </Typography>
           <Typography variant="body1" sx={s.heroText}>
-            Xem nhanh hóa đơn theo kỳ học phí, trạng thái thanh toán và tạo link VNPay cho các
-            khoản chưa thanh toán hoặc quá hạn.
+            Xem nhanh hóa đơn theo kỳ học phí, trạng thái thanh toán và tạo link VNPay cho các khoản
+            chưa thanh toán hoặc quá hạn.
           </Typography>
 
           <Box sx={s.heroPills}>
@@ -335,7 +463,10 @@ export function StudentFinancePage() {
             <AccountBalanceWalletOutlined />
           </Box>
           <Box>
-            <Typography variant="overline" sx={{ color: 'rgba(255,255,255,0.72)', fontWeight: 900 }}>
+            <Typography
+              variant="overline"
+              sx={{ color: 'rgba(255,255,255,0.72)', fontWeight: 900 }}
+            >
               Tỉ lệ đã thanh toán
             </Typography>
             <Typography variant="h4" fontWeight={950} lineHeight={1.1}>
@@ -365,6 +496,17 @@ export function StudentFinancePage() {
       {paymentMutation.isError && (
         <Alert severity="error">
           Chưa tạo được link thanh toán VNPay. Vui lòng thử lại sau hoặc liên hệ trung tâm.
+        </Alert>
+      )}
+
+      {vnpayResult && (
+        <Alert severity={vnpayResult.status === 'success' ? 'success' : 'warning'}>
+          {vnpayResult.message ||
+            (vnpayResult.status === 'success'
+              ? 'Thanh toán VNPay thành công.'
+              : 'Thanh toán VNPay chưa thành công.')}
+          {vnpayResult.invoiceCode ? ` Mã phiếu: ${vnpayResult.invoiceCode}.` : ''}
+          {vnpayResult.responseCode ? ` Mã VNPay: ${vnpayResult.responseCode}.` : ''}
         </Alert>
       )}
 
@@ -425,7 +567,14 @@ export function StudentFinancePage() {
             <InvoiceList
               invoices={filteredInvoices}
               isCreatingPayment={paymentMutation.isPending}
-              onPayOnline={(invoice) => paymentMutation.mutate(invoice)}
+              onPayOnline={(invoice) => {
+                logVnpayDebug('[FE][VNPay][student][click pay button]', {
+                  invoice_id: invoice.id,
+                  invoice_code: invoice.invoiceCode,
+                  amount: invoice.remainingAmount || invoice.totalAmount,
+                })
+                paymentMutation.mutate(invoice)
+              }}
             />
           )}
         </Paper>
@@ -483,15 +632,18 @@ export function StudentFinancePage() {
               <Box sx={s.titleWithIcon}>
                 <CreditCardOutlined color="warning" />
                 <Typography variant="subtitle1" fontWeight={950}>
-                  Thanh toán VNPay
+                  Lịch sử giao dịch
                 </Typography>
               </Box>
             </Box>
 
-            <Typography variant="body2" color="text.secondary" lineHeight={1.7}>
-              Với hóa đơn chưa thanh toán hoặc quá hạn, hệ thống sẽ tạo link thanh toán VNPay theo
-              API `/invoices/{'{id}'}/vnpay/create-payment` và chuyển bạn sang cổng thanh toán.
-            </Typography>
+            {paymentsQuery.isLoading ? (
+              <Stack alignItems="center" py={4}>
+                <CircularProgress />
+              </Stack>
+            ) : (
+              <PaymentHistoryList payments={payments} />
+            )}
           </Paper>
         </Stack>
       </Box>

@@ -1,5 +1,5 @@
-import { Box, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { gradients } from '@/theme/palette'
+import { Box } from '@mui/material'
+import BrandLogo from '@/components/brand/BrandLogo'
 import { styles } from './header.styles'
 
 interface Props {
@@ -7,25 +7,15 @@ interface Props {
 }
 
 export default function HeaderLogo({ onClick }: Props) {
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
-
   return (
-    <Box sx={styles.logoWrapper} onClick={onClick}>
-      <Box sx={{ ...styles.logoMark, background: gradients.primary }}>
-        <Typography variant="caption" fontWeight={800} sx={styles.logoMarkText}>
-          LC
-        </Typography>
-      </Box>
-
-      {!isMobile && (
-        <Typography
-          variant="h6"
-          sx={{ ...styles.logoText, background: gradients.primary }}
-        >
-          LCMS
-        </Typography>
-      )}
+    <Box
+      aria-label="Về trang chủ"
+      component="button"
+      type="button"
+      sx={styles.logoWrapper}
+      onClick={onClick}
+    >
+      <BrandLogo width="100%" />
     </Box>
   )
 }

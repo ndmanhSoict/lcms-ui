@@ -59,6 +59,10 @@ function toNumber(value: number | undefined) {
   return Number(value ?? 0)
 }
 
+function arrayValue<T>(value: T[] | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
 function firstText(...values: Array<string | null | undefined>) {
   return values.find((value) => Boolean(value?.trim()))?.trim() ?? ''
 }
@@ -95,8 +99,8 @@ function normalizeTeacherOverview(data: TeacherOverviewDto | undefined): Teacher
       totalStudents: toNumber(data?.class_summary?.total_students),
     },
     schedule: {
-      todaySessions: data?.schedule?.today_sessions?.map(normalizeSession) ?? [],
-      upcomingSessions: data?.schedule?.upcoming_sessions?.map(normalizeSession) ?? [],
+      todaySessions: arrayValue(data?.schedule?.today_sessions).map(normalizeSession),
+      upcomingSessions: arrayValue(data?.schedule?.upcoming_sessions).map(normalizeSession),
       pendingAttendanceCount: toNumber(data?.schedule?.pending_attendance_count),
     },
     assignments: {

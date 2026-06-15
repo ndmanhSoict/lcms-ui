@@ -51,6 +51,10 @@ function toNumber(value: number | undefined) {
   return Number(value ?? 0)
 }
 
+function arrayValue<T>(value: T[] | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
 function normalizeBranchDashboard(data: BranchDashboardDto | undefined): BranchDashboardData {
   return {
     branchId: data?.branch_id ?? '',
@@ -87,18 +91,18 @@ function normalizeRevenueReport(data: RevenueReportDto | undefined): RevenueRepo
       unpaidInvoices: toNumber(data?.summary?.unpaid_invoices),
     },
     monthly:
-      data?.monthly?.map((item) => ({
+      arrayValue(data?.monthly).map((item) => ({
         period: item.period ?? '',
         revenue: toNumber(item.revenue),
         invoiceCount: toNumber(item.invoice_count),
         paidCount: toNumber(item.paid_count),
         unpaidCount: toNumber(item.unpaid_count),
-      })) ?? [],
+      })),
     bySubject:
-      data?.by_subject?.map((item) => ({
+      arrayValue(data?.by_subject).map((item) => ({
         subjectName: item.subject_name ?? 'Chưa phân môn',
         revenue: toNumber(item.revenue),
-      })) ?? [],
+      })),
   }
 }
 

@@ -83,11 +83,12 @@ export function BranchDashboardPage() {
 
   const dashboard = dashboardQuery.data
   const revenueReport = revenueQuery.data
+  const monthlyRevenue = revenueReport?.monthly ?? []
   const isLoading = dashboardQuery.isLoading
 
   const maxMonthlyRevenue = useMemo(
-    () => Math.max(...(revenueReport?.monthly.map((item) => item.revenue) ?? [0]), 0),
-    [revenueReport?.monthly],
+    () => Math.max(...monthlyRevenue.map((item) => item.revenue), 0),
+    [monthlyRevenue],
   )
 
   const actionItems = [
@@ -291,9 +292,9 @@ export function BranchDashboardPage() {
 
               {revenueQuery.isLoading ? (
                 <LinearProgress />
-              ) : revenueReport?.monthly.length ? (
+              ) : monthlyRevenue.length ? (
                 <Stack spacing={1.5}>
-                  {revenueReport.monthly.map((item) => {
+                  {monthlyRevenue.map((item) => {
                     const width = maxMonthlyRevenue ? (item.revenue / maxMonthlyRevenue) * 100 : 0
 
                     return (

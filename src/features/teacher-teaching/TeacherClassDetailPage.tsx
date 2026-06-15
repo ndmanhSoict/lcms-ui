@@ -23,6 +23,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
 import { AxiosError } from 'axios'
+import { getClassroomOptions } from '@/features/branch-classrooms'
 import { SessionFormDialog } from '@/features/branch-sessions/SessionFormDialog'
 import type { ClassOption, SessionFormValues, SessionItem } from '@/features/branch-sessions/types'
 import { useAuthStore } from '@/stores/authStore'
@@ -36,6 +37,7 @@ import { teacherTeachingStyles as s } from './teacher-teaching.styles'
 
 const EMPTY_SESSION_FORM: SessionFormValues = {
   classId: '',
+  roomId: '',
   sessionDate: '',
   startTime: '',
   endTime: '',
@@ -67,6 +69,9 @@ function toClassOption(item: {
   branchId: string
   teacherId: string
   teacherName?: string
+  roomId: string
+  roomCode: string
+  roomCapacity: number
 }): ClassOption {
   return {
     id: item.id,
@@ -75,6 +80,9 @@ function toClassOption(item: {
     branchId: item.branchId,
     teacherId: item.teacherId,
     teacherName: item.teacherName,
+    roomId: item.roomId,
+    roomCode: item.roomCode,
+    roomCapacity: item.roomCapacity,
   }
 }
 
@@ -113,6 +121,26 @@ export function TeacherClassDetailPage() {
 
   const item = classQuery.data
   const classOption = item ? toClassOption(item) : null
+
+  const roomsQuery = useQuery({
+    queryKey: ['teacher', 'classrooms', 'options'],
+    queryFn: () => getClassroomOptions(),
+  })
+  const roomOptions = useMemo(() => {
+    const rooms = roomsQuery.data ?? []
+    if (!classOption?.roomId || rooms.some((room) => room.id === classOption.roomId)) return rooms
+    return [
+      ...rooms,
+      {
+        id: classOption.roomId,
+        branchId: classOption.branchId,
+        code: classOption.roomCode || 'Phòng mặc định',
+        capacity: classOption.roomCapacity,
+        detail: '',
+        isActive: true,
+      },
+    ]
+  }, [classOption, roomsQuery.data])
 
   const studentsQuery = useQuery({
     queryKey: ['teacher', 'classes', classId, 'students'],
@@ -155,15 +183,15 @@ export function TeacherClassDetailPage() {
   })
 
   const openCreate = () => {
-    setFormValues({ ...EMPTY_SESSION_FORM, classId })
+    setFormValues({ ...EMPTY_SESSION_FORM, classId, roomId: classOption?.roomId ?? '' })
     setFormError(null)
     setIsCreateOpen(true)
   }
 
   const handleSubmit = () => {
     setFormError(null)
-    if (!formValues.classId || !formValues.sessionDate || !formValues.startTime || !formValues.endTime) {
-      setFormError('Vui lòng nhập lớp học, ngày học, giờ bắt đầu và giờ kết thúc.')
+    if (!formValues.classId || !formValues.roomId || !formValues.sessionDate || !formValues.startTime || !formValues.endTime) {
+      setFormError('Vui lòng nhập lớp học, phòng học, ngày học, giờ bắt đầu và giờ kết thúc.')
       return
     }
     createMutation.mutate()
@@ -354,6 +382,7 @@ export function TeacherClassDetailPage() {
         mode="create"
         values={formValues}
         classes={[classOption]}
+        rooms={roomOptions}
         classDisabled
         error={formError}
         isSaving={createMutation.isPending}

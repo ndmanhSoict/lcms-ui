@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client'
 
-const SOCKET_URL = (import.meta.env.VITE_API_URL as string ?? '').replace('/api/v1', '')
+const SOCKET_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace('/api/v1', '')
 
 let socket: Socket | null = null
 
@@ -15,7 +15,9 @@ export function getSocket(): Socket {
 }
 
 export function connectSocket() {
-  getSocket().connect()
+  const instance = getSocket()
+  instance.auth = { token: localStorage.getItem('accessToken') }
+  instance.connect()
 }
 
 export function disconnectSocket() {

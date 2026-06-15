@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Typography } from '@mui/material'
 import MainLayout from '@/components/layout'
+import { ProfilePage } from '@/features/profile'
 import { useAuthStore } from '@/stores/authStore'
 
 export const Route = createFileRoute('/profile')({
@@ -8,15 +8,13 @@ export const Route = createFileRoute('/profile')({
     const { isAuthenticated } = useAuthStore.getState()
     if (!isAuthenticated) throw redirect({ to: '/login' })
   },
-  component: ProfilePage,
+  component: ProfileRoutePage,
 })
 
-function ProfilePage() {
+function ProfileRoutePage() {
   return (
     <MainLayout>
-      <Typography variant="h5" fontWeight={800}>
-        Hồ sơ cá nhân
-      </Typography>
+      <ProfilePage />
     </MainLayout>
   )
 }

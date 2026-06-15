@@ -191,6 +191,7 @@ paths:
     post:
       tags: [Branch]
       summary: Tạo cơ sở mới — SO (1.1)
+      description: Chủ hệ thống chỉ cấp email và mật khẩu ban đầu. API tự tạo hồ sơ cơ sở tạm thời và tài khoản chủ cơ sở để người này đăng nhập rồi cấu hình tiếp.
       operationId: createBranch
       requestBody:
         required: true
@@ -2287,23 +2288,25 @@ paths:
                   - type: object
                     properties:
                       data:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            branch:
+                        type: object
+                        properties:
+                          branches:
+                            type: array
+                            items:
                               type: object
                               properties:
-                                _id: { type: string }
-                                name: { type: string }
-                                code: { type: string }
-                            stats:
-                              type: object
-                              properties:
+                                branch_id: { type: string }
+                                branch_name: { type: string }
+                                contact_email: { type: string, format: email }
+                                is_active: { type: boolean }
                                 students_active: { type: integer }
-                                revenue_this_month: { type: number }
-                                unpaid_count: { type: integer }
-                                unpaid_amount: { type: number }
+                                parents_active: { type: integer }
+                                teachers_active: { type: integer }
+                          total_students: { type: integer }
+                          total_parents: { type: integer }
+                          total_teachers: { type: integer }
+                          total_active_branches: { type: integer }
+                          total_paused_branches: { type: integer }
 
   # ── ClassAnnouncement (Module 16) ─────────────────────────────
 
@@ -2557,13 +2560,17 @@ components:
 
     CreateBranchRequest:
       type: object
-      required: [name, code]
+      required: [ownerEmail, password]
       properties:
-        name: { type: string, example: "Cơ sở Hà Nội" }
-        code: { type: string, example: "HN01" }
-        address: { type: string }
-        phone: { type: string }
-        email: { type: string, format: email }
+        ownerEmail:
+          type: string
+          format: email
+          example: "owner.branch@lcms.edu.vn"
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: "Owner@123"
 
     UpdateBranchRequest:
       type: object

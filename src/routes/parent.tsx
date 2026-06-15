@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Typography } from '@mui/material'
+import { Outlet, createFileRoute, redirect, useRouterState } from '@tanstack/react-router'
 import MainLayout from '@/components/layout'
 import { ROLE } from '@/constants/role'
+import { ParentDashboardPage } from '@/features/parent-dashboard'
 import { useAuthStore } from '@/stores/authStore'
 
 export const Route = createFileRoute('/parent')({
@@ -14,11 +14,11 @@ export const Route = createFileRoute('/parent')({
 })
 
 function ParentHomePage() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+
   return (
     <MainLayout>
-      <Typography variant="h5" fontWeight={800}>
-        Tổng quan phụ huynh
-      </Typography>
+      {pathname === '/parent' ? <ParentDashboardPage /> : <Outlet />}
     </MainLayout>
   )
 }

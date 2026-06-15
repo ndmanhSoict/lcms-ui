@@ -8,9 +8,7 @@ import {
   Chip,
   CircularProgress,
   Dialog,
-  DialogActions,
   DialogContent,
-  DialogTitle,
   Divider,
   FormControl,
   InputLabel,
@@ -21,15 +19,18 @@ import {
   Tab,
   Tabs,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined'
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined'
 import LockOutlined from '@mui/icons-material/LockOutlined'
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined'
 import SaveOutlined from '@mui/icons-material/SaveOutlined'
 import { AxiosError } from 'axios'
 import { useAuthStore } from '@/stores/authStore'
+import { AppDialogActions, AppDialogHeader, dialogContentSx } from '@/components/dialog'
 import {
   addEnrollment,
   closeClass,
@@ -56,6 +57,9 @@ const EMPTY_CLASS_FORM: ClassFormValues = {
   classType: 'ongoing',
   maxStudents: '',
   schedule: '',
+  scheduleDays: [],
+  startTime: '',
+  endTime: '',
   startDate: '',
   endDate: '',
   tuitionFee: '',
@@ -153,6 +157,9 @@ export function BranchClassDetailPage() {
             classType: item.classType,
             maxStudents: item.maxStudents ? String(item.maxStudents) : '',
             schedule: item.schedule,
+            scheduleDays: item.weeklySchedule.map((slot) => slot.dayOfWeek),
+            startTime: item.weeklySchedule[0]?.startTime ?? '',
+            endTime: item.weeklySchedule[0]?.endTime ?? '',
             startDate: toDateInput(item.startDate),
             endDate: toDateInput(item.endDate),
             tuitionFee: String(item.tuitionFee || ''),
@@ -483,12 +490,16 @@ export function BranchClassDetailPage() {
       </Paper>
 
       <Dialog open={Boolean(leavingStudent)} onClose={closeLeaveDialog} fullWidth maxWidth="sm" PaperProps={{ sx: s.dialogPaper }}>
-        <DialogTitle>
-          <Typography variant="h6" fontWeight={900}>
-            Xác nhận rút học sinh khỏi lớp
-          </Typography>
-        </DialogTitle>
-        <DialogContent dividers>
+        <AppDialogHeader
+          icon={<PersonRemoveOutlined />}
+          title="Xác nhận rút học sinh khỏi lớp"
+          helper="Kiểm tra đúng học sinh trước khi xác nhận. Ghi chú lý do giúp lịch sử lớp rõ ràng hơn."
+          chipLabel="Cần xác nhận"
+          tone="warning"
+          tooltip="Thao tác này chuyển học sinh khỏi danh sách đang học của lớp."
+          onClose={closeLeaveDialog}
+        />
+        <DialogContent dividers sx={dialogContentSx}>
           <Stack spacing={2}>
             <Alert severity="warning">
               Học sinh sẽ được chuyển khỏi danh sách đang học của lớp này.
@@ -512,22 +523,27 @@ export function BranchClassDetailPage() {
               minRows={3}
               fullWidth
               autoFocus
+              helperText="Ví dụ: chuyển lịch học, bảo lưu, đổi lớp hoặc lý do nội bộ khác."
             />
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
+        <AppDialogActions>
           <Button onClick={closeLeaveDialog} disabled={leaveMutation.isPending}>
             Hủy
           </Button>
-          <Button
-            color="warning"
-            variant="contained"
-            onClick={() => leavingStudent && leaveMutation.mutate(leavingStudent)}
-            disabled={leaveMutation.isPending}
-          >
-            {leaveMutation.isPending ? 'Đang xử lý...' : 'Xác nhận rút'}
-          </Button>
-        </DialogActions>
+          <Tooltip title="Xác nhận rút học sinh khỏi lớp này">
+            <span>
+              <Button
+                color="warning"
+                variant="contained"
+                onClick={() => leavingStudent && leaveMutation.mutate(leavingStudent)}
+                disabled={leaveMutation.isPending}
+              >
+                {leaveMutation.isPending ? 'Đang xử lý...' : 'Xác nhận rút'}
+              </Button>
+            </span>
+          </Tooltip>
+        </AppDialogActions>
       </Dialog>
     </Stack>
   )

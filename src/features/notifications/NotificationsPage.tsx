@@ -175,7 +175,7 @@ export function NotificationsPage() {
     queryFn: () =>
       getNotifications({
         page: 1,
-        limit: 80,
+        limit: 50,
         isRead: filter === 'all' ? undefined : filter === 'read',
       }),
     enabled: Boolean(user?.id),

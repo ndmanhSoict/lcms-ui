@@ -28,6 +28,7 @@ interface NotificationDto {
   type?: string
   title?: string
   body?: string
+  content?: string
   message?: string
   isRead?: boolean
   is_read?: boolean
@@ -73,7 +74,7 @@ function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: numbe
 
 function normalizeNotification(item: unknown): NotificationItem {
   const raw = isRecord(item) ? (item as NotificationDto) : {}
-  const body = firstText(raw.body, raw.message)
+  const body = firstText(raw.body, raw.message, raw.content)
   const title = firstText(raw.title) || body || 'Thông báo'
 
   return {
@@ -95,7 +96,7 @@ export async function getNotifications(params?: {
   isRead?: boolean
 }): Promise<NotificationListResult> {
   const page = params?.page ?? 1
-  const limit = params?.limit ?? 20
+  const limit = params?.limit ?? 50
   const { data } = await api.get<ListResponse<NotificationDto>>('/notifications', {
     params: {
       page,

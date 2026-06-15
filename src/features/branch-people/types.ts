@@ -1,6 +1,6 @@
 import type { UserRole } from '@/types/auth'
 
-export type PeopleKind = 'students' | 'teachers' | 'parents'
+export type PeopleKind = 'staffs' | 'students' | 'teachers' | 'parents'
 export type Gender = 'male' | 'female' | 'other' | ''
 export type Relationship = 'father' | 'mother' | 'guardian' | 'other' | ''
 
@@ -23,6 +23,8 @@ export interface PersonItem {
   createdAt?: string
   dateOfBirth?: string
   gender?: Exclude<Gender, ''>
+  schoolName?: string
+  grade?: number
   subjects: string[]
   joinDate?: string
   relationship?: Exclude<Relationship, ''>
@@ -41,6 +43,9 @@ export interface StudentFormValues {
   phone: string
   password: string
   dateOfBirth: string
+  gender: Gender
+  schoolName: string
+  grade: string
   createParent: boolean
   parentFullName: string
   parentEmail: string
@@ -60,6 +65,15 @@ export interface TeacherFormValues {
   joinDate: string
 }
 
+export interface StaffFormValues {
+  fullName: string
+  email: string
+  phone: string
+  password: string
+  dateOfBirth: string
+  gender: Gender
+}
+
 export interface ParentFormValues {
   fullName: string
   email: string
@@ -71,4 +85,8 @@ export interface ParentFormValues {
   studentIds: string[]
 }
 
-export type PeopleFormValues = StudentFormValues | TeacherFormValues | ParentFormValues
+export type PeopleFormValues =
+  | StaffFormValues
+  | StudentFormValues
+  | TeacherFormValues
+  | ParentFormValues

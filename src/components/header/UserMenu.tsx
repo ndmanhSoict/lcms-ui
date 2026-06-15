@@ -37,13 +37,30 @@ export default function UserMenu({ user, onProfile, onChangePassword, onLogout }
   return (
     <>
       {/* ── Trigger ── */}
-      <Box sx={styles.userButton} onClick={(e) => setAnchor(e.currentTarget)}>
+      <Box
+        role="button"
+        tabIndex={0}
+        aria-label={`Mở menu tài khoản ${user.fullName}`}
+        sx={styles.userButton}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setAnchor(e.currentTarget)
+          }
+        }}
+      >
         <UserAvatar name={user.fullName} color={color} />
 
         {!isMobile && (
           <>
             <Box sx={styles.userNameBox}>
-              <Typography variant="body2" fontWeight={600} noWrap sx={{...styles.userName, color :"text.secondary"}}>
+              <Typography
+                variant="body2"
+                fontWeight={600}
+                noWrap
+                sx={{ ...styles.userName, color: 'text.secondary' }}
+              >
                 {user.fullName}
               </Typography>
               <Typography
@@ -77,23 +94,31 @@ export default function UserMenu({ user, onProfile, onChangePassword, onLogout }
           <Typography variant="caption" color="text.secondary" noWrap display="block">
             {user.email}
           </Typography>
-          <Chip
-            label={ROLE_LABEL[user.role]}
-            size="small"
-            sx={styles.userMenuChip(color)}
-          />
+          <Chip label={ROLE_LABEL[user.role]} size="small" sx={styles.userMenuChip(color)} />
         </Box>
 
         <Divider />
 
-        <MenuItem onClick={() => { close(); onProfile() }} sx={styles.userMenuItem}>
+        <MenuItem
+          onClick={() => {
+            close()
+            onProfile()
+          }}
+          sx={styles.userMenuItem}
+        >
           <ListItemIcon sx={styles.listItemIcon}>
             <PersonOutlined fontSize="small" />
           </ListItemIcon>
           <Typography variant="body2">Hồ sơ cá nhân</Typography>
         </MenuItem>
 
-        <MenuItem onClick={() => { close(); onChangePassword() }} sx={styles.userMenuItem}>
+        <MenuItem
+          onClick={() => {
+            close()
+            onChangePassword()
+          }}
+          sx={styles.userMenuItem}
+        >
           <ListItemIcon sx={styles.listItemIcon}>
             <LockOutlined fontSize="small" />
           </ListItemIcon>
@@ -102,7 +127,13 @@ export default function UserMenu({ user, onProfile, onChangePassword, onLogout }
 
         <Divider />
 
-        <MenuItem onClick={() => { close(); onLogout() }} sx={styles.userMenuItemDanger}>
+        <MenuItem
+          onClick={() => {
+            close()
+            onLogout()
+          }}
+          sx={styles.userMenuItemDanger}
+        >
           <ListItemIcon sx={styles.listItemIconDanger}>
             <LogoutOutlined fontSize="small" />
           </ListItemIcon>

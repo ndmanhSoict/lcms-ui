@@ -15,25 +15,52 @@ import { Route as StudentRouteImport } from './routes/student'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ParentRouteImport } from './routes/parent'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as BranchRouteImport } from './routes/branch'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TeacherSessionsRouteImport } from './routes/teacher.sessions'
+import { Route as TeacherPayrollRouteImport } from './routes/teacher.payroll'
 import { Route as TeacherMyClassesRouteImport } from './routes/teacher.my-classes'
+import { Route as TeacherGradebookRouteImport } from './routes/teacher.gradebook'
+import { Route as TeacherExamsRouteImport } from './routes/teacher.exams'
+import { Route as TeacherEvaluationsRouteImport } from './routes/teacher.evaluations'
 import { Route as TeacherAttendanceRouteImport } from './routes/teacher.attendance'
+import { Route as TeacherAssignmentsRouteImport } from './routes/teacher.assignments'
 import { Route as StudentScheduleRouteImport } from './routes/student.schedule'
+import { Route as StudentGradesRouteImport } from './routes/student.grades'
 import { Route as StudentFinanceRouteImport } from './routes/student.finance'
+import { Route as StudentExamsRouteImport } from './routes/student.exams'
+import { Route as StudentEvaluationsRouteImport } from './routes/student.evaluations'
+import { Route as StudentAttendanceRouteImport } from './routes/student.attendance'
+import { Route as StudentAssignmentsRouteImport } from './routes/student.assignments'
+import { Route as ParentScheduleRouteImport } from './routes/parent.schedule'
+import { Route as ParentInvoicesRouteImport } from './routes/parent.invoices'
+import { Route as ParentGradesRouteImport } from './routes/parent.grades'
+import { Route as ParentEvaluationsRouteImport } from './routes/parent.evaluations'
+import { Route as ParentClassesRouteImport } from './routes/parent.classes'
+import { Route as ParentChildrenRouteImport } from './routes/parent.children'
+import { Route as ParentAttendanceRouteImport } from './routes/parent.attendance'
 import { Route as BranchTeachersRouteImport } from './routes/branch.teachers'
+import { Route as BranchTeacherPayrollRouteImport } from './routes/branch.teacher-payroll'
 import { Route as BranchStudentsRouteImport } from './routes/branch.students'
+import { Route as BranchStaffRouteImport } from './routes/branch.staff'
+import { Route as BranchSettingsRouteImport } from './routes/branch.settings'
 import { Route as BranchSessionsRouteImport } from './routes/branch.sessions'
+import { Route as BranchReportsRouteImport } from './routes/branch.reports'
 import { Route as BranchParentsRouteImport } from './routes/branch.parents'
+import { Route as BranchFinanceRouteImport } from './routes/branch.finance'
+import { Route as BranchEvaluationsRouteImport } from './routes/branch.evaluations'
+import { Route as BranchClassroomsRouteImport } from './routes/branch.classrooms'
 import { Route as BranchClassesRouteImport } from './routes/branch.classes'
 import { Route as AdminBranchesRouteImport } from './routes/admin.branches'
 import { Route as TeacherSessionsSessionIdRouteImport } from './routes/teacher.sessions.$sessionId'
 import { Route as TeacherMyClassesClassIdRouteImport } from './routes/teacher.my-classes.$classId'
 import { Route as TeacherAttendanceSessionIdRouteImport } from './routes/teacher.attendance.$sessionId'
+import { Route as ParentClassesClassIdRouteImport } from './routes/parent.classes.$classId'
+import { Route as ParentChildrenStudentIdRouteImport } from './routes/parent.children.$studentId'
 import { Route as BranchSessionsSessionIdRouteImport } from './routes/branch.sessions.$sessionId'
 import { Route as BranchClassesClassIdRouteImport } from './routes/branch.classes.$classId'
 
@@ -67,6 +94,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -97,9 +129,29 @@ const TeacherSessionsRoute = TeacherSessionsRouteImport.update({
   path: '/sessions',
   getParentRoute: () => TeacherRoute,
 } as any)
+const TeacherPayrollRoute = TeacherPayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => TeacherRoute,
+} as any)
 const TeacherMyClassesRoute = TeacherMyClassesRouteImport.update({
   id: '/my-classes',
   path: '/my-classes',
+  getParentRoute: () => TeacherRoute,
+} as any)
+const TeacherGradebookRoute = TeacherGradebookRouteImport.update({
+  id: '/gradebook',
+  path: '/gradebook',
+  getParentRoute: () => TeacherRoute,
+} as any)
+const TeacherExamsRoute = TeacherExamsRouteImport.update({
+  id: '/exams',
+  path: '/exams',
+  getParentRoute: () => TeacherRoute,
+} as any)
+const TeacherEvaluationsRoute = TeacherEvaluationsRouteImport.update({
+  id: '/evaluations',
+  path: '/evaluations',
   getParentRoute: () => TeacherRoute,
 } as any)
 const TeacherAttendanceRoute = TeacherAttendanceRouteImport.update({
@@ -107,9 +159,19 @@ const TeacherAttendanceRoute = TeacherAttendanceRouteImport.update({
   path: '/attendance',
   getParentRoute: () => TeacherRoute,
 } as any)
+const TeacherAssignmentsRoute = TeacherAssignmentsRouteImport.update({
+  id: '/assignments',
+  path: '/assignments',
+  getParentRoute: () => TeacherRoute,
+} as any)
 const StudentScheduleRoute = StudentScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentGradesRoute = StudentGradesRouteImport.update({
+  id: '/grades',
+  path: '/grades',
   getParentRoute: () => StudentRoute,
 } as any)
 const StudentFinanceRoute = StudentFinanceRouteImport.update({
@@ -117,9 +179,69 @@ const StudentFinanceRoute = StudentFinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => StudentRoute,
 } as any)
+const StudentExamsRoute = StudentExamsRouteImport.update({
+  id: '/exams',
+  path: '/exams',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentEvaluationsRoute = StudentEvaluationsRouteImport.update({
+  id: '/evaluations',
+  path: '/evaluations',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentAttendanceRoute = StudentAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => StudentRoute,
+} as any)
+const StudentAssignmentsRoute = StudentAssignmentsRouteImport.update({
+  id: '/assignments',
+  path: '/assignments',
+  getParentRoute: () => StudentRoute,
+} as any)
+const ParentScheduleRoute = ParentScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentInvoicesRoute = ParentInvoicesRouteImport.update({
+  id: '/invoices',
+  path: '/invoices',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentGradesRoute = ParentGradesRouteImport.update({
+  id: '/grades',
+  path: '/grades',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentEvaluationsRoute = ParentEvaluationsRouteImport.update({
+  id: '/evaluations',
+  path: '/evaluations',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentClassesRoute = ParentClassesRouteImport.update({
+  id: '/classes',
+  path: '/classes',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentChildrenRoute = ParentChildrenRouteImport.update({
+  id: '/children',
+  path: '/children',
+  getParentRoute: () => ParentRoute,
+} as any)
+const ParentAttendanceRoute = ParentAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => ParentRoute,
+} as any)
 const BranchTeachersRoute = BranchTeachersRouteImport.update({
   id: '/teachers',
   path: '/teachers',
+  getParentRoute: () => BranchRoute,
+} as any)
+const BranchTeacherPayrollRoute = BranchTeacherPayrollRouteImport.update({
+  id: '/teacher-payroll',
+  path: '/teacher-payroll',
   getParentRoute: () => BranchRoute,
 } as any)
 const BranchStudentsRoute = BranchStudentsRouteImport.update({
@@ -127,14 +249,44 @@ const BranchStudentsRoute = BranchStudentsRouteImport.update({
   path: '/students',
   getParentRoute: () => BranchRoute,
 } as any)
+const BranchStaffRoute = BranchStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => BranchRoute,
+} as any)
+const BranchSettingsRoute = BranchSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => BranchRoute,
+} as any)
 const BranchSessionsRoute = BranchSessionsRouteImport.update({
   id: '/sessions',
   path: '/sessions',
   getParentRoute: () => BranchRoute,
 } as any)
+const BranchReportsRoute = BranchReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => BranchRoute,
+} as any)
 const BranchParentsRoute = BranchParentsRouteImport.update({
   id: '/parents',
   path: '/parents',
+  getParentRoute: () => BranchRoute,
+} as any)
+const BranchFinanceRoute = BranchFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => BranchRoute,
+} as any)
+const BranchEvaluationsRoute = BranchEvaluationsRouteImport.update({
+  id: '/evaluations',
+  path: '/evaluations',
+  getParentRoute: () => BranchRoute,
+} as any)
+const BranchClassroomsRoute = BranchClassroomsRouteImport.update({
+  id: '/classrooms',
+  path: '/classrooms',
   getParentRoute: () => BranchRoute,
 } as any)
 const BranchClassesRoute = BranchClassesRouteImport.update({
@@ -164,6 +316,16 @@ const TeacherAttendanceSessionIdRoute =
     path: '/$sessionId',
     getParentRoute: () => TeacherAttendanceRoute,
   } as any)
+const ParentClassesClassIdRoute = ParentClassesClassIdRouteImport.update({
+  id: '/$classId',
+  path: '/$classId',
+  getParentRoute: () => ParentClassesRoute,
+} as any)
+const ParentChildrenStudentIdRoute = ParentChildrenStudentIdRouteImport.update({
+  id: '/$studentId',
+  path: '/$studentId',
+  getParentRoute: () => ParentChildrenRoute,
+} as any)
 const BranchSessionsSessionIdRoute = BranchSessionsSessionIdRouteImport.update({
   id: '/$sessionId',
   path: '/$sessionId',
@@ -181,25 +343,52 @@ export interface FileRoutesByFullPath {
   '/branch': typeof BranchRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/profile': typeof ProfileRoute
   '/student': typeof StudentRouteWithChildren
   '/teacher': typeof TeacherRouteWithChildren
   '/test': typeof TestRoute
   '/admin/branches': typeof AdminBranchesRoute
   '/branch/classes': typeof BranchClassesRouteWithChildren
+  '/branch/classrooms': typeof BranchClassroomsRoute
+  '/branch/evaluations': typeof BranchEvaluationsRoute
+  '/branch/finance': typeof BranchFinanceRoute
   '/branch/parents': typeof BranchParentsRoute
+  '/branch/reports': typeof BranchReportsRoute
   '/branch/sessions': typeof BranchSessionsRouteWithChildren
+  '/branch/settings': typeof BranchSettingsRoute
+  '/branch/staff': typeof BranchStaffRoute
   '/branch/students': typeof BranchStudentsRoute
+  '/branch/teacher-payroll': typeof BranchTeacherPayrollRoute
   '/branch/teachers': typeof BranchTeachersRoute
+  '/parent/attendance': typeof ParentAttendanceRoute
+  '/parent/children': typeof ParentChildrenRouteWithChildren
+  '/parent/classes': typeof ParentClassesRouteWithChildren
+  '/parent/evaluations': typeof ParentEvaluationsRoute
+  '/parent/grades': typeof ParentGradesRoute
+  '/parent/invoices': typeof ParentInvoicesRoute
+  '/parent/schedule': typeof ParentScheduleRoute
+  '/student/assignments': typeof StudentAssignmentsRoute
+  '/student/attendance': typeof StudentAttendanceRoute
+  '/student/evaluations': typeof StudentEvaluationsRoute
+  '/student/exams': typeof StudentExamsRoute
   '/student/finance': typeof StudentFinanceRoute
+  '/student/grades': typeof StudentGradesRoute
   '/student/schedule': typeof StudentScheduleRoute
+  '/teacher/assignments': typeof TeacherAssignmentsRoute
   '/teacher/attendance': typeof TeacherAttendanceRouteWithChildren
+  '/teacher/evaluations': typeof TeacherEvaluationsRoute
+  '/teacher/exams': typeof TeacherExamsRoute
+  '/teacher/gradebook': typeof TeacherGradebookRoute
   '/teacher/my-classes': typeof TeacherMyClassesRouteWithChildren
+  '/teacher/payroll': typeof TeacherPayrollRoute
   '/teacher/sessions': typeof TeacherSessionsRouteWithChildren
   '/branch/classes/$classId': typeof BranchClassesClassIdRoute
   '/branch/sessions/$sessionId': typeof BranchSessionsSessionIdRoute
+  '/parent/children/$studentId': typeof ParentChildrenStudentIdRoute
+  '/parent/classes/$classId': typeof ParentClassesClassIdRoute
   '/teacher/attendance/$sessionId': typeof TeacherAttendanceSessionIdRoute
   '/teacher/my-classes/$classId': typeof TeacherMyClassesClassIdRoute
   '/teacher/sessions/$sessionId': typeof TeacherSessionsSessionIdRoute
@@ -210,25 +399,52 @@ export interface FileRoutesByTo {
   '/branch': typeof BranchRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/profile': typeof ProfileRoute
   '/student': typeof StudentRouteWithChildren
   '/teacher': typeof TeacherRouteWithChildren
   '/test': typeof TestRoute
   '/admin/branches': typeof AdminBranchesRoute
   '/branch/classes': typeof BranchClassesRouteWithChildren
+  '/branch/classrooms': typeof BranchClassroomsRoute
+  '/branch/evaluations': typeof BranchEvaluationsRoute
+  '/branch/finance': typeof BranchFinanceRoute
   '/branch/parents': typeof BranchParentsRoute
+  '/branch/reports': typeof BranchReportsRoute
   '/branch/sessions': typeof BranchSessionsRouteWithChildren
+  '/branch/settings': typeof BranchSettingsRoute
+  '/branch/staff': typeof BranchStaffRoute
   '/branch/students': typeof BranchStudentsRoute
+  '/branch/teacher-payroll': typeof BranchTeacherPayrollRoute
   '/branch/teachers': typeof BranchTeachersRoute
+  '/parent/attendance': typeof ParentAttendanceRoute
+  '/parent/children': typeof ParentChildrenRouteWithChildren
+  '/parent/classes': typeof ParentClassesRouteWithChildren
+  '/parent/evaluations': typeof ParentEvaluationsRoute
+  '/parent/grades': typeof ParentGradesRoute
+  '/parent/invoices': typeof ParentInvoicesRoute
+  '/parent/schedule': typeof ParentScheduleRoute
+  '/student/assignments': typeof StudentAssignmentsRoute
+  '/student/attendance': typeof StudentAttendanceRoute
+  '/student/evaluations': typeof StudentEvaluationsRoute
+  '/student/exams': typeof StudentExamsRoute
   '/student/finance': typeof StudentFinanceRoute
+  '/student/grades': typeof StudentGradesRoute
   '/student/schedule': typeof StudentScheduleRoute
+  '/teacher/assignments': typeof TeacherAssignmentsRoute
   '/teacher/attendance': typeof TeacherAttendanceRouteWithChildren
+  '/teacher/evaluations': typeof TeacherEvaluationsRoute
+  '/teacher/exams': typeof TeacherExamsRoute
+  '/teacher/gradebook': typeof TeacherGradebookRoute
   '/teacher/my-classes': typeof TeacherMyClassesRouteWithChildren
+  '/teacher/payroll': typeof TeacherPayrollRoute
   '/teacher/sessions': typeof TeacherSessionsRouteWithChildren
   '/branch/classes/$classId': typeof BranchClassesClassIdRoute
   '/branch/sessions/$sessionId': typeof BranchSessionsSessionIdRoute
+  '/parent/children/$studentId': typeof ParentChildrenStudentIdRoute
+  '/parent/classes/$classId': typeof ParentClassesClassIdRoute
   '/teacher/attendance/$sessionId': typeof TeacherAttendanceSessionIdRoute
   '/teacher/my-classes/$classId': typeof TeacherMyClassesClassIdRoute
   '/teacher/sessions/$sessionId': typeof TeacherSessionsSessionIdRoute
@@ -240,25 +456,52 @@ export interface FileRoutesById {
   '/branch': typeof BranchRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/profile': typeof ProfileRoute
   '/student': typeof StudentRouteWithChildren
   '/teacher': typeof TeacherRouteWithChildren
   '/test': typeof TestRoute
   '/admin/branches': typeof AdminBranchesRoute
   '/branch/classes': typeof BranchClassesRouteWithChildren
+  '/branch/classrooms': typeof BranchClassroomsRoute
+  '/branch/evaluations': typeof BranchEvaluationsRoute
+  '/branch/finance': typeof BranchFinanceRoute
   '/branch/parents': typeof BranchParentsRoute
+  '/branch/reports': typeof BranchReportsRoute
   '/branch/sessions': typeof BranchSessionsRouteWithChildren
+  '/branch/settings': typeof BranchSettingsRoute
+  '/branch/staff': typeof BranchStaffRoute
   '/branch/students': typeof BranchStudentsRoute
+  '/branch/teacher-payroll': typeof BranchTeacherPayrollRoute
   '/branch/teachers': typeof BranchTeachersRoute
+  '/parent/attendance': typeof ParentAttendanceRoute
+  '/parent/children': typeof ParentChildrenRouteWithChildren
+  '/parent/classes': typeof ParentClassesRouteWithChildren
+  '/parent/evaluations': typeof ParentEvaluationsRoute
+  '/parent/grades': typeof ParentGradesRoute
+  '/parent/invoices': typeof ParentInvoicesRoute
+  '/parent/schedule': typeof ParentScheduleRoute
+  '/student/assignments': typeof StudentAssignmentsRoute
+  '/student/attendance': typeof StudentAttendanceRoute
+  '/student/evaluations': typeof StudentEvaluationsRoute
+  '/student/exams': typeof StudentExamsRoute
   '/student/finance': typeof StudentFinanceRoute
+  '/student/grades': typeof StudentGradesRoute
   '/student/schedule': typeof StudentScheduleRoute
+  '/teacher/assignments': typeof TeacherAssignmentsRoute
   '/teacher/attendance': typeof TeacherAttendanceRouteWithChildren
+  '/teacher/evaluations': typeof TeacherEvaluationsRoute
+  '/teacher/exams': typeof TeacherExamsRoute
+  '/teacher/gradebook': typeof TeacherGradebookRoute
   '/teacher/my-classes': typeof TeacherMyClassesRouteWithChildren
+  '/teacher/payroll': typeof TeacherPayrollRoute
   '/teacher/sessions': typeof TeacherSessionsRouteWithChildren
   '/branch/classes/$classId': typeof BranchClassesClassIdRoute
   '/branch/sessions/$sessionId': typeof BranchSessionsSessionIdRoute
+  '/parent/children/$studentId': typeof ParentChildrenStudentIdRoute
+  '/parent/classes/$classId': typeof ParentClassesClassIdRoute
   '/teacher/attendance/$sessionId': typeof TeacherAttendanceSessionIdRoute
   '/teacher/my-classes/$classId': typeof TeacherMyClassesClassIdRoute
   '/teacher/sessions/$sessionId': typeof TeacherSessionsSessionIdRoute
@@ -271,6 +514,7 @@ export interface FileRouteTypes {
     | '/branch'
     | '/change-password'
     | '/login'
+    | '/messages'
     | '/notifications'
     | '/parent'
     | '/profile'
@@ -279,17 +523,43 @@ export interface FileRouteTypes {
     | '/test'
     | '/admin/branches'
     | '/branch/classes'
+    | '/branch/classrooms'
+    | '/branch/evaluations'
+    | '/branch/finance'
     | '/branch/parents'
+    | '/branch/reports'
     | '/branch/sessions'
+    | '/branch/settings'
+    | '/branch/staff'
     | '/branch/students'
+    | '/branch/teacher-payroll'
     | '/branch/teachers'
+    | '/parent/attendance'
+    | '/parent/children'
+    | '/parent/classes'
+    | '/parent/evaluations'
+    | '/parent/grades'
+    | '/parent/invoices'
+    | '/parent/schedule'
+    | '/student/assignments'
+    | '/student/attendance'
+    | '/student/evaluations'
+    | '/student/exams'
     | '/student/finance'
+    | '/student/grades'
     | '/student/schedule'
+    | '/teacher/assignments'
     | '/teacher/attendance'
+    | '/teacher/evaluations'
+    | '/teacher/exams'
+    | '/teacher/gradebook'
     | '/teacher/my-classes'
+    | '/teacher/payroll'
     | '/teacher/sessions'
     | '/branch/classes/$classId'
     | '/branch/sessions/$sessionId'
+    | '/parent/children/$studentId'
+    | '/parent/classes/$classId'
     | '/teacher/attendance/$sessionId'
     | '/teacher/my-classes/$classId'
     | '/teacher/sessions/$sessionId'
@@ -300,6 +570,7 @@ export interface FileRouteTypes {
     | '/branch'
     | '/change-password'
     | '/login'
+    | '/messages'
     | '/notifications'
     | '/parent'
     | '/profile'
@@ -308,17 +579,43 @@ export interface FileRouteTypes {
     | '/test'
     | '/admin/branches'
     | '/branch/classes'
+    | '/branch/classrooms'
+    | '/branch/evaluations'
+    | '/branch/finance'
     | '/branch/parents'
+    | '/branch/reports'
     | '/branch/sessions'
+    | '/branch/settings'
+    | '/branch/staff'
     | '/branch/students'
+    | '/branch/teacher-payroll'
     | '/branch/teachers'
+    | '/parent/attendance'
+    | '/parent/children'
+    | '/parent/classes'
+    | '/parent/evaluations'
+    | '/parent/grades'
+    | '/parent/invoices'
+    | '/parent/schedule'
+    | '/student/assignments'
+    | '/student/attendance'
+    | '/student/evaluations'
+    | '/student/exams'
     | '/student/finance'
+    | '/student/grades'
     | '/student/schedule'
+    | '/teacher/assignments'
     | '/teacher/attendance'
+    | '/teacher/evaluations'
+    | '/teacher/exams'
+    | '/teacher/gradebook'
     | '/teacher/my-classes'
+    | '/teacher/payroll'
     | '/teacher/sessions'
     | '/branch/classes/$classId'
     | '/branch/sessions/$sessionId'
+    | '/parent/children/$studentId'
+    | '/parent/classes/$classId'
     | '/teacher/attendance/$sessionId'
     | '/teacher/my-classes/$classId'
     | '/teacher/sessions/$sessionId'
@@ -329,6 +626,7 @@ export interface FileRouteTypes {
     | '/branch'
     | '/change-password'
     | '/login'
+    | '/messages'
     | '/notifications'
     | '/parent'
     | '/profile'
@@ -337,17 +635,43 @@ export interface FileRouteTypes {
     | '/test'
     | '/admin/branches'
     | '/branch/classes'
+    | '/branch/classrooms'
+    | '/branch/evaluations'
+    | '/branch/finance'
     | '/branch/parents'
+    | '/branch/reports'
     | '/branch/sessions'
+    | '/branch/settings'
+    | '/branch/staff'
     | '/branch/students'
+    | '/branch/teacher-payroll'
     | '/branch/teachers'
+    | '/parent/attendance'
+    | '/parent/children'
+    | '/parent/classes'
+    | '/parent/evaluations'
+    | '/parent/grades'
+    | '/parent/invoices'
+    | '/parent/schedule'
+    | '/student/assignments'
+    | '/student/attendance'
+    | '/student/evaluations'
+    | '/student/exams'
     | '/student/finance'
+    | '/student/grades'
     | '/student/schedule'
+    | '/teacher/assignments'
     | '/teacher/attendance'
+    | '/teacher/evaluations'
+    | '/teacher/exams'
+    | '/teacher/gradebook'
     | '/teacher/my-classes'
+    | '/teacher/payroll'
     | '/teacher/sessions'
     | '/branch/classes/$classId'
     | '/branch/sessions/$sessionId'
+    | '/parent/children/$studentId'
+    | '/parent/classes/$classId'
     | '/teacher/attendance/$sessionId'
     | '/teacher/my-classes/$classId'
     | '/teacher/sessions/$sessionId'
@@ -359,8 +683,9 @@ export interface RootRouteChildren {
   BranchRoute: typeof BranchRouteWithChildren
   ChangePasswordRoute: typeof ChangePasswordRoute
   LoginRoute: typeof LoginRoute
+  MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
-  ParentRoute: typeof ParentRoute
+  ParentRoute: typeof ParentRouteWithChildren
   ProfileRoute: typeof ProfileRoute
   StudentRoute: typeof StudentRouteWithChildren
   TeacherRoute: typeof TeacherRouteWithChildren
@@ -411,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -453,11 +785,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeacherSessionsRouteImport
       parentRoute: typeof TeacherRoute
     }
+    '/teacher/payroll': {
+      id: '/teacher/payroll'
+      path: '/payroll'
+      fullPath: '/teacher/payroll'
+      preLoaderRoute: typeof TeacherPayrollRouteImport
+      parentRoute: typeof TeacherRoute
+    }
     '/teacher/my-classes': {
       id: '/teacher/my-classes'
       path: '/my-classes'
       fullPath: '/teacher/my-classes'
       preLoaderRoute: typeof TeacherMyClassesRouteImport
+      parentRoute: typeof TeacherRoute
+    }
+    '/teacher/gradebook': {
+      id: '/teacher/gradebook'
+      path: '/gradebook'
+      fullPath: '/teacher/gradebook'
+      preLoaderRoute: typeof TeacherGradebookRouteImport
+      parentRoute: typeof TeacherRoute
+    }
+    '/teacher/exams': {
+      id: '/teacher/exams'
+      path: '/exams'
+      fullPath: '/teacher/exams'
+      preLoaderRoute: typeof TeacherExamsRouteImport
+      parentRoute: typeof TeacherRoute
+    }
+    '/teacher/evaluations': {
+      id: '/teacher/evaluations'
+      path: '/evaluations'
+      fullPath: '/teacher/evaluations'
+      preLoaderRoute: typeof TeacherEvaluationsRouteImport
       parentRoute: typeof TeacherRoute
     }
     '/teacher/attendance': {
@@ -467,11 +827,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeacherAttendanceRouteImport
       parentRoute: typeof TeacherRoute
     }
+    '/teacher/assignments': {
+      id: '/teacher/assignments'
+      path: '/assignments'
+      fullPath: '/teacher/assignments'
+      preLoaderRoute: typeof TeacherAssignmentsRouteImport
+      parentRoute: typeof TeacherRoute
+    }
     '/student/schedule': {
       id: '/student/schedule'
       path: '/schedule'
       fullPath: '/student/schedule'
       preLoaderRoute: typeof StudentScheduleRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/grades': {
+      id: '/student/grades'
+      path: '/grades'
+      fullPath: '/student/grades'
+      preLoaderRoute: typeof StudentGradesRouteImport
       parentRoute: typeof StudentRoute
     }
     '/student/finance': {
@@ -481,11 +855,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentFinanceRouteImport
       parentRoute: typeof StudentRoute
     }
+    '/student/exams': {
+      id: '/student/exams'
+      path: '/exams'
+      fullPath: '/student/exams'
+      preLoaderRoute: typeof StudentExamsRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/evaluations': {
+      id: '/student/evaluations'
+      path: '/evaluations'
+      fullPath: '/student/evaluations'
+      preLoaderRoute: typeof StudentEvaluationsRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/attendance': {
+      id: '/student/attendance'
+      path: '/attendance'
+      fullPath: '/student/attendance'
+      preLoaderRoute: typeof StudentAttendanceRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/student/assignments': {
+      id: '/student/assignments'
+      path: '/assignments'
+      fullPath: '/student/assignments'
+      preLoaderRoute: typeof StudentAssignmentsRouteImport
+      parentRoute: typeof StudentRoute
+    }
+    '/parent/schedule': {
+      id: '/parent/schedule'
+      path: '/schedule'
+      fullPath: '/parent/schedule'
+      preLoaderRoute: typeof ParentScheduleRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/invoices': {
+      id: '/parent/invoices'
+      path: '/invoices'
+      fullPath: '/parent/invoices'
+      preLoaderRoute: typeof ParentInvoicesRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/grades': {
+      id: '/parent/grades'
+      path: '/grades'
+      fullPath: '/parent/grades'
+      preLoaderRoute: typeof ParentGradesRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/evaluations': {
+      id: '/parent/evaluations'
+      path: '/evaluations'
+      fullPath: '/parent/evaluations'
+      preLoaderRoute: typeof ParentEvaluationsRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/classes': {
+      id: '/parent/classes'
+      path: '/classes'
+      fullPath: '/parent/classes'
+      preLoaderRoute: typeof ParentClassesRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/children': {
+      id: '/parent/children'
+      path: '/children'
+      fullPath: '/parent/children'
+      preLoaderRoute: typeof ParentChildrenRouteImport
+      parentRoute: typeof ParentRoute
+    }
+    '/parent/attendance': {
+      id: '/parent/attendance'
+      path: '/attendance'
+      fullPath: '/parent/attendance'
+      preLoaderRoute: typeof ParentAttendanceRouteImport
+      parentRoute: typeof ParentRoute
+    }
     '/branch/teachers': {
       id: '/branch/teachers'
       path: '/teachers'
       fullPath: '/branch/teachers'
       preLoaderRoute: typeof BranchTeachersRouteImport
+      parentRoute: typeof BranchRoute
+    }
+    '/branch/teacher-payroll': {
+      id: '/branch/teacher-payroll'
+      path: '/teacher-payroll'
+      fullPath: '/branch/teacher-payroll'
+      preLoaderRoute: typeof BranchTeacherPayrollRouteImport
       parentRoute: typeof BranchRoute
     }
     '/branch/students': {
@@ -495,6 +953,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BranchStudentsRouteImport
       parentRoute: typeof BranchRoute
     }
+    '/branch/staff': {
+      id: '/branch/staff'
+      path: '/staff'
+      fullPath: '/branch/staff'
+      preLoaderRoute: typeof BranchStaffRouteImport
+      parentRoute: typeof BranchRoute
+    }
+    '/branch/settings': {
+      id: '/branch/settings'
+      path: '/settings'
+      fullPath: '/branch/settings'
+      preLoaderRoute: typeof BranchSettingsRouteImport
+      parentRoute: typeof BranchRoute
+    }
     '/branch/sessions': {
       id: '/branch/sessions'
       path: '/sessions'
@@ -502,11 +974,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BranchSessionsRouteImport
       parentRoute: typeof BranchRoute
     }
+    '/branch/reports': {
+      id: '/branch/reports'
+      path: '/reports'
+      fullPath: '/branch/reports'
+      preLoaderRoute: typeof BranchReportsRouteImport
+      parentRoute: typeof BranchRoute
+    }
     '/branch/parents': {
       id: '/branch/parents'
       path: '/parents'
       fullPath: '/branch/parents'
       preLoaderRoute: typeof BranchParentsRouteImport
+      parentRoute: typeof BranchRoute
+    }
+    '/branch/finance': {
+      id: '/branch/finance'
+      path: '/finance'
+      fullPath: '/branch/finance'
+      preLoaderRoute: typeof BranchFinanceRouteImport
+      parentRoute: typeof BranchRoute
+    }
+    '/branch/evaluations': {
+      id: '/branch/evaluations'
+      path: '/evaluations'
+      fullPath: '/branch/evaluations'
+      preLoaderRoute: typeof BranchEvaluationsRouteImport
+      parentRoute: typeof BranchRoute
+    }
+    '/branch/classrooms': {
+      id: '/branch/classrooms'
+      path: '/classrooms'
+      fullPath: '/branch/classrooms'
+      preLoaderRoute: typeof BranchClassroomsRouteImport
       parentRoute: typeof BranchRoute
     }
     '/branch/classes': {
@@ -543,6 +1043,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/teacher/attendance/$sessionId'
       preLoaderRoute: typeof TeacherAttendanceSessionIdRouteImport
       parentRoute: typeof TeacherAttendanceRoute
+    }
+    '/parent/classes/$classId': {
+      id: '/parent/classes/$classId'
+      path: '/$classId'
+      fullPath: '/parent/classes/$classId'
+      preLoaderRoute: typeof ParentClassesClassIdRouteImport
+      parentRoute: typeof ParentClassesRoute
+    }
+    '/parent/children/$studentId': {
+      id: '/parent/children/$studentId'
+      path: '/$studentId'
+      fullPath: '/parent/children/$studentId'
+      preLoaderRoute: typeof ParentChildrenStudentIdRouteImport
+      parentRoute: typeof ParentChildrenRoute
     }
     '/branch/sessions/$sessionId': {
       id: '/branch/sessions/$sessionId'
@@ -597,30 +1111,101 @@ const BranchSessionsRouteWithChildren = BranchSessionsRoute._addFileChildren(
 
 interface BranchRouteChildren {
   BranchClassesRoute: typeof BranchClassesRouteWithChildren
+  BranchClassroomsRoute: typeof BranchClassroomsRoute
+  BranchEvaluationsRoute: typeof BranchEvaluationsRoute
+  BranchFinanceRoute: typeof BranchFinanceRoute
   BranchParentsRoute: typeof BranchParentsRoute
+  BranchReportsRoute: typeof BranchReportsRoute
   BranchSessionsRoute: typeof BranchSessionsRouteWithChildren
+  BranchSettingsRoute: typeof BranchSettingsRoute
+  BranchStaffRoute: typeof BranchStaffRoute
   BranchStudentsRoute: typeof BranchStudentsRoute
+  BranchTeacherPayrollRoute: typeof BranchTeacherPayrollRoute
   BranchTeachersRoute: typeof BranchTeachersRoute
 }
 
 const BranchRouteChildren: BranchRouteChildren = {
   BranchClassesRoute: BranchClassesRouteWithChildren,
+  BranchClassroomsRoute: BranchClassroomsRoute,
+  BranchEvaluationsRoute: BranchEvaluationsRoute,
+  BranchFinanceRoute: BranchFinanceRoute,
   BranchParentsRoute: BranchParentsRoute,
+  BranchReportsRoute: BranchReportsRoute,
   BranchSessionsRoute: BranchSessionsRouteWithChildren,
+  BranchSettingsRoute: BranchSettingsRoute,
+  BranchStaffRoute: BranchStaffRoute,
   BranchStudentsRoute: BranchStudentsRoute,
+  BranchTeacherPayrollRoute: BranchTeacherPayrollRoute,
   BranchTeachersRoute: BranchTeachersRoute,
 }
 
 const BranchRouteWithChildren =
   BranchRoute._addFileChildren(BranchRouteChildren)
 
+interface ParentChildrenRouteChildren {
+  ParentChildrenStudentIdRoute: typeof ParentChildrenStudentIdRoute
+}
+
+const ParentChildrenRouteChildren: ParentChildrenRouteChildren = {
+  ParentChildrenStudentIdRoute: ParentChildrenStudentIdRoute,
+}
+
+const ParentChildrenRouteWithChildren = ParentChildrenRoute._addFileChildren(
+  ParentChildrenRouteChildren,
+)
+
+interface ParentClassesRouteChildren {
+  ParentClassesClassIdRoute: typeof ParentClassesClassIdRoute
+}
+
+const ParentClassesRouteChildren: ParentClassesRouteChildren = {
+  ParentClassesClassIdRoute: ParentClassesClassIdRoute,
+}
+
+const ParentClassesRouteWithChildren = ParentClassesRoute._addFileChildren(
+  ParentClassesRouteChildren,
+)
+
+interface ParentRouteChildren {
+  ParentAttendanceRoute: typeof ParentAttendanceRoute
+  ParentChildrenRoute: typeof ParentChildrenRouteWithChildren
+  ParentClassesRoute: typeof ParentClassesRouteWithChildren
+  ParentEvaluationsRoute: typeof ParentEvaluationsRoute
+  ParentGradesRoute: typeof ParentGradesRoute
+  ParentInvoicesRoute: typeof ParentInvoicesRoute
+  ParentScheduleRoute: typeof ParentScheduleRoute
+}
+
+const ParentRouteChildren: ParentRouteChildren = {
+  ParentAttendanceRoute: ParentAttendanceRoute,
+  ParentChildrenRoute: ParentChildrenRouteWithChildren,
+  ParentClassesRoute: ParentClassesRouteWithChildren,
+  ParentEvaluationsRoute: ParentEvaluationsRoute,
+  ParentGradesRoute: ParentGradesRoute,
+  ParentInvoicesRoute: ParentInvoicesRoute,
+  ParentScheduleRoute: ParentScheduleRoute,
+}
+
+const ParentRouteWithChildren =
+  ParentRoute._addFileChildren(ParentRouteChildren)
+
 interface StudentRouteChildren {
+  StudentAssignmentsRoute: typeof StudentAssignmentsRoute
+  StudentAttendanceRoute: typeof StudentAttendanceRoute
+  StudentEvaluationsRoute: typeof StudentEvaluationsRoute
+  StudentExamsRoute: typeof StudentExamsRoute
   StudentFinanceRoute: typeof StudentFinanceRoute
+  StudentGradesRoute: typeof StudentGradesRoute
   StudentScheduleRoute: typeof StudentScheduleRoute
 }
 
 const StudentRouteChildren: StudentRouteChildren = {
+  StudentAssignmentsRoute: StudentAssignmentsRoute,
+  StudentAttendanceRoute: StudentAttendanceRoute,
+  StudentEvaluationsRoute: StudentEvaluationsRoute,
+  StudentExamsRoute: StudentExamsRoute,
   StudentFinanceRoute: StudentFinanceRoute,
+  StudentGradesRoute: StudentGradesRoute,
   StudentScheduleRoute: StudentScheduleRoute,
 }
 
@@ -662,14 +1247,24 @@ const TeacherSessionsRouteWithChildren = TeacherSessionsRoute._addFileChildren(
 )
 
 interface TeacherRouteChildren {
+  TeacherAssignmentsRoute: typeof TeacherAssignmentsRoute
   TeacherAttendanceRoute: typeof TeacherAttendanceRouteWithChildren
+  TeacherEvaluationsRoute: typeof TeacherEvaluationsRoute
+  TeacherExamsRoute: typeof TeacherExamsRoute
+  TeacherGradebookRoute: typeof TeacherGradebookRoute
   TeacherMyClassesRoute: typeof TeacherMyClassesRouteWithChildren
+  TeacherPayrollRoute: typeof TeacherPayrollRoute
   TeacherSessionsRoute: typeof TeacherSessionsRouteWithChildren
 }
 
 const TeacherRouteChildren: TeacherRouteChildren = {
+  TeacherAssignmentsRoute: TeacherAssignmentsRoute,
   TeacherAttendanceRoute: TeacherAttendanceRouteWithChildren,
+  TeacherEvaluationsRoute: TeacherEvaluationsRoute,
+  TeacherExamsRoute: TeacherExamsRoute,
+  TeacherGradebookRoute: TeacherGradebookRoute,
   TeacherMyClassesRoute: TeacherMyClassesRouteWithChildren,
+  TeacherPayrollRoute: TeacherPayrollRoute,
   TeacherSessionsRoute: TeacherSessionsRouteWithChildren,
 }
 
@@ -682,8 +1277,9 @@ const rootRouteChildren: RootRouteChildren = {
   BranchRoute: BranchRouteWithChildren,
   ChangePasswordRoute: ChangePasswordRoute,
   LoginRoute: LoginRoute,
+  MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
-  ParentRoute: ParentRoute,
+  ParentRoute: ParentRouteWithChildren,
   ProfileRoute: ProfileRoute,
   StudentRoute: StudentRouteWithChildren,
   TeacherRoute: TeacherRouteWithChildren,

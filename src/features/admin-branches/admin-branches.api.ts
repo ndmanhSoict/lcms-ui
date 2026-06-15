@@ -2,6 +2,7 @@ import { api } from '@/lib/axios'
 import type { ApiResponse } from '@/types'
 import type {
   Branch,
+  CreateBranchValues,
   BranchFormValues,
   BranchListMeta,
   BranchListParams,
@@ -111,8 +112,11 @@ function normalizeBranch(item: BranchDto): Branch {
   }
 }
 
-function normalizeMeta(meta: BackendListMeta | undefined, params: BranchListParams): BranchListMeta {
-  const limit = meta?.limit ?? params.limit ?? 10
+function normalizeMeta(
+  meta: BackendListMeta | undefined,
+  params: BranchListParams
+): BranchListMeta {
+  const limit = meta?.limit ?? params.limit ?? 50
   const totalItems = meta?.totalItems ?? meta?.total ?? 0
   const totalPages = meta?.totalPages ?? meta?.total_pages ?? 1
   const currentPage = meta?.currentPage ?? meta?.page ?? params.page ?? 1
@@ -153,7 +157,7 @@ function normalizeOverview(data: BranchOverviewDto): BranchOverview {
     settings: {
       timezone: data.settings?.timezone ?? '',
       defaultFeePerSession: toNumber(
-        data.settings?.default_fee_per_session ?? data.settings?.defaultFeePerSession,
+        data.settings?.default_fee_per_session ?? data.settings?.defaultFeePerSession
       ),
       defaultSessionSlots:
         data.settings?.default_session_slots ?? data.settings?.defaultSessionSlots ?? [],
@@ -209,7 +213,7 @@ export async function getBranchOverview(id: string) {
   return normalizeOverview(data.data)
 }
 
-export async function createBranch(payload: BranchFormValues) {
+export async function createBranch(payload: CreateBranchValues) {
   const { data } = await api.post<ApiResponse<BranchDto>>('/branch/create-branch', payload)
 
   if (!data.data) {
@@ -231,4 +235,12 @@ export async function updateBranch(id: string, payload: Omit<BranchFormValues, '
 
 export async function toggleBranchActive(id: string) {
   await api.patch<ApiResponse>(`/branch/${id}/toggle-active`)
+}
+
+export async function updateBranchOwnerStatus(id: string, isActive: boolean) {
+  const { data } = await api.patch<ApiResponse<{ isActive: boolean }>>(`/user/${id}/status`, {
+    isActive,
+  })
+
+  return data.data?.isActive ?? isActive
 }

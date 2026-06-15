@@ -79,7 +79,7 @@ export function TeacherClassesPage() {
       getTeacherClasses({
         teacherId: teacherId ?? '',
         page,
-        limit: 10,
+        limit: 50,
         search: search.trim() || undefined,
         status: status || undefined,
       }),

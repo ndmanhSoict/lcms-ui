@@ -31,6 +31,7 @@ import { PickerDay } from '@mui/x-date-pickers/PickerDay'
 import type { PickerDayProps } from '@mui/x-date-pickers/PickerDay'
 import type { Dayjs } from 'dayjs'
 import { WelcomeBanner } from '@/app/components/welcome-banner'
+import { DocumentAttachment } from '@/components/documents'
 import dayjs from '@/lib/dayjs'
 import { useAuthStore } from '@/stores/authStore'
 import { getStudentSchedule } from './student-schedule.api'
@@ -38,6 +39,11 @@ import { studentScheduleStyles as s } from './student-schedule.styles'
 import type { StudentScheduleSession, StudentScheduleSummary } from './types'
 
 const numberFormatter = new Intl.NumberFormat('vi-VN')
+const API_ORIGIN = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(
+  '/api/v1',
+  ''
+)
+const EMPTY_SESSIONS: StudentScheduleSession[] = []
 
 const STATUS_LABEL: Record<string, string> = {
   scheduled: 'Sắp học',
@@ -73,6 +79,12 @@ function getStatusColor(status: string) {
   return '#7C3AED'
 }
 
+function resolveMaterialUrl(url: string) {
+  if (!url) return '#'
+  if (/^https?:\/\//i.test(url)) return url
+  return `${API_ORIGIN}${url}`
+}
+
 function sessionsOfDay(sessions: StudentScheduleSession[], date: Dayjs) {
   const selectedKey = getDateKey(date)
   return sessions.filter((session) => getDateKey(session.sessionDate) === selectedKey)
@@ -96,7 +108,7 @@ function buildSummary(sessions: StudentScheduleSession[], today: Dayjs): Student
 function ScheduleDay(
   props: PickerDayProps & {
     scheduleDateSet: Set<string>
-  },
+  }
 ) {
   const { day, scheduleDateSet, sx, ...other } = props
   const hasSchedule = scheduleDateSet.has(getDateKey(day as Dayjs))
@@ -105,21 +117,12 @@ function ScheduleDay(
     <PickerDay
       {...other}
       day={day}
-      sx={[
-        s.dayCell(hasSchedule),
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
+      sx={[s.dayCell(hasSchedule), ...(Array.isArray(sx) ? sx : [sx])]}
     />
   )
 }
 
-function SessionList({
-  date,
-  sessions,
-}: {
-  date: Dayjs
-  sessions: StudentScheduleSession[]
-}) {
+function SessionList({ date, sessions }: { date: Dayjs; sessions: StudentScheduleSession[] }) {
   if (!sessions.length) {
     return (
       <Box sx={s.emptyState}>
@@ -142,7 +145,10 @@ function SessionList({
         const color = getStatusColor(session.status)
 
         return (
-          <Box key={`${session.id}-${session.classId}-${session.startTime}`} sx={s.sessionCard(color)}>
+          <Box
+            key={`${session.id}-${session.classId}-${session.startTime}`}
+            sx={s.sessionCard(color)}
+          >
             <Box sx={s.timeBox(color)}>
               <Typography variant="caption" fontWeight={950}>
                 {session.startTime || '--:--'}
@@ -157,7 +163,11 @@ function SessionList({
                 <Typography variant="subtitle1" fontWeight={950} sx={{ overflowWrap: 'anywhere' }}>
                   {session.className}
                 </Typography>
-                <Chip size="small" label={getStatusLabel(session.status)} sx={s.statusChip(color)} />
+                <Chip
+                  size="small"
+                  label={getStatusLabel(session.status)}
+                  sx={s.statusChip(color)}
+                />
               </Stack>
 
               <Stack spacing={0.75} mt={1}>
@@ -180,6 +190,18 @@ function SessionList({
                   </Typography>
                 </Stack>
               </Stack>
+
+              {session.materials.length > 0 && (
+                <Stack direction="row" spacing={1} mt={1.5} flexWrap="wrap" useFlexGap>
+                  {session.materials.map((material) => (
+                    <DocumentAttachment
+                      key={`${session.id}-${material.url}`}
+                      document={{ ...material, url: resolveMaterialUrl(material.url) }}
+                      variant="outlined"
+                    />
+                  ))}
+                </Stack>
+              )}
             </Box>
           </Box>
         )
@@ -188,8 +210,20 @@ function SessionList({
   )
 }
 
-export function StudentSchedulePage() {
+interface StudentSchedulePageProps {
+  studentId?: string
+  studentName?: string
+  hideWelcome?: boolean
+}
+
+export function StudentSchedulePage({
+  studentId,
+  studentName,
+  hideWelcome = false,
+}: StudentSchedulePageProps = {}) {
   const user = useAuthStore((state) => state.user)
+  const effectiveStudentId = studentId ?? user?.id
+  const effectiveStudentName = studentName ?? user?.fullName
   const [viewMode, setViewMode] = useState<'day' | 'month'>('day')
   const [selectedDate, setSelectedDate] = useState(() => dayjs())
   const [visibleMonth, setVisibleMonth] = useState(() => dayjs().startOf('month'))
@@ -198,22 +232,22 @@ export function StudentSchedulePage() {
   const monthTo = visibleMonth.endOf('month').format('YYYY-MM-DD')
 
   const scheduleQuery = useQuery({
-    queryKey: ['students', user?.id, 'schedule', monthFrom, monthTo],
+    queryKey: ['students', effectiveStudentId, 'schedule', monthFrom, monthTo],
     queryFn: () => {
-      if (!user?.id) throw new Error('Thiếu thông tin học sinh.')
-      return getStudentSchedule({ studentId: user.id, from: monthFrom, to: monthTo })
+      if (!effectiveStudentId) throw new Error('Thiếu thông tin học sinh.')
+      return getStudentSchedule({ studentId: effectiveStudentId, from: monthFrom, to: monthTo })
     },
-    enabled: Boolean(user?.id),
+    enabled: Boolean(effectiveStudentId),
   })
 
-  const sessions = scheduleQuery.data ?? []
+  const sessions = scheduleQuery.data ?? EMPTY_SESSIONS
   const selectedSessions = useMemo(
     () => sessionsOfDay(sessions, selectedDate),
-    [selectedDate, sessions],
+    [selectedDate, sessions]
   )
   const scheduleDateSet = useMemo(
     () => new Set(sessions.map((session) => getDateKey(session.sessionDate))),
-    [sessions],
+    [sessions]
   )
   const weekDays = useMemo(() => {
     const start = selectedDate.startOf('week')
@@ -254,7 +288,7 @@ export function StudentSchedulePage() {
 
   return (
     <Stack sx={s.page}>
-      <WelcomeBanner user={user} />
+      {!hideWelcome && <WelcomeBanner user={user} />}
 
       <Paper elevation={0} sx={s.hero}>
         <Box sx={s.heroContent}>
@@ -266,7 +300,7 @@ export function StudentSchedulePage() {
           </Box>
 
           <Typography variant="h3" fontWeight={950} sx={s.heroTitle}>
-            Lịch học của {user?.fullName ?? 'học sinh'}
+            Lịch học của {effectiveStudentName ?? 'học sinh'}
           </Typography>
           <Typography variant="body1" sx={s.heroText}>
             Theo dõi nhanh các buổi học trong ngày, xem tổng quan lịch tháng và kiểm tra lớp học,
@@ -281,7 +315,11 @@ export function StudentSchedulePage() {
             />
             <Chip
               icon={<AccessTimeOutlined />}
-              label={summary.nextSession ? `${summary.nextSession.startTime} buổi gần nhất` : 'Chưa có buổi gần nhất'}
+              label={
+                summary.nextSession
+                  ? `${summary.nextSession.startTime} buổi gần nhất`
+                  : 'Chưa có buổi gần nhất'
+              }
               sx={s.heroPill}
             />
             <Chip
@@ -297,7 +335,10 @@ export function StudentSchedulePage() {
             <EventAvailableOutlined />
           </Box>
           <Box>
-            <Typography variant="overline" sx={{ color: 'rgba(255,255,255,0.72)', fontWeight: 900 }}>
+            <Typography
+              variant="overline"
+              sx={{ color: 'rgba(255,255,255,0.72)', fontWeight: 900 }}
+            >
               Ngày đang xem
             </Typography>
             <Typography variant="h4" fontWeight={950} lineHeight={1.1}>
@@ -312,7 +353,7 @@ export function StudentSchedulePage() {
         </Stack>
       </Paper>
 
-      {!user?.id && (
+      {!effectiveStudentId && (
         <Alert severity="warning">
           Không xác định được mã học sinh đăng nhập, chưa thể tải lịch học.
         </Alert>
@@ -357,9 +398,18 @@ export function StudentSchedulePage() {
               Lịch chi tiết
             </Typography>
           </Box>
-          <Tabs value={viewMode} onChange={(_, value: 'day' | 'month') => setViewMode(value)} sx={s.viewTabs}>
+          <Tabs
+            value={viewMode}
+            onChange={(_, value: 'day' | 'month') => setViewMode(value)}
+            sx={s.viewTabs}
+          >
             <Tab value="day" icon={<TodayOutlined />} iconPosition="start" label="Lịch ngày" />
-            <Tab value="month" icon={<CalendarMonthOutlined />} iconPosition="start" label="Lịch tháng" />
+            <Tab
+              value="month"
+              icon={<CalendarMonthOutlined />}
+              iconPosition="start"
+              label="Lịch tháng"
+            />
           </Tabs>
         </Box>
 

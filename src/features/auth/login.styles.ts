@@ -34,16 +34,9 @@ export const loginStyles = {
     maxWidth: 620,
   } satisfies SxProps<Theme>,
 
-  logoMark: {
-    width: 56,
-    height: 56,
-    borderRadius: 2,
+  desktopLogo: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    bgcolor: 'rgba(255,255,255,0.18)',
-    border: '1px solid rgba(255,255,255,0.28)',
-    fontWeight: 900,
     mb: 3,
   } satisfies SxProps<Theme>,
 
@@ -65,14 +58,7 @@ export const loginStyles = {
 
   mobileLogo: {
     display: { xs: 'flex', lg: 'none' },
-    width: 44,
-    height: 44,
-    borderRadius: 1.5,
     alignItems: 'center',
-    justifyContent: 'center',
-    background: gradients.primary,
-    color: 'common.white',
-    fontWeight: 900,
     mb: 2,
   } satisfies SxProps<Theme>,
 

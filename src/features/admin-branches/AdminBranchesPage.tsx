@@ -7,7 +7,6 @@ import {
   Chip,
   CircularProgress,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
@@ -29,17 +28,25 @@ import {
   Typography,
 } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded'
 import CloseRounded from '@mui/icons-material/CloseRounded'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import GridViewRounded from '@mui/icons-material/GridViewRounded'
+import InfoOutlined from '@mui/icons-material/InfoOutlined'
+import LockOutlined from '@mui/icons-material/LockOutlined'
 import ListRounded from '@mui/icons-material/ListRounded'
 import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined'
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined'
 import PowerSettingsNewRounded from '@mui/icons-material/PowerSettingsNewRounded'
 import SearchRounded from '@mui/icons-material/SearchRounded'
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined'
+import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded'
+import VisibilityRounded from '@mui/icons-material/VisibilityRounded'
 import { AxiosError } from 'axios'
+import { AppDialogActions, dialogContentSx } from '@/components/dialog'
 import {
   createBranch,
   getBranchById,
@@ -47,9 +54,10 @@ import {
   getBranches,
   toggleBranchActive,
   updateBranch,
+  updateBranchOwnerStatus,
 } from './admin-branches.api'
 import { adminBranchesStyles as s } from './admin-branches.styles'
-import type { Branch, BranchFormValues } from './types'
+import type { Branch, BranchFormValues, CreateBranchValues } from './types'
 
 const EMPTY_FORM: BranchFormValues = {
   name: '',
@@ -58,7 +66,30 @@ const EMPTY_FORM: BranchFormValues = {
   phone: '',
   email: '',
 }
+const EMPTY_CREATE_FORM: CreateBranchValues = {
+  ownerEmail: '',
+  password: '',
+}
 const EMPTY_BRANCHES: Branch[] = []
+const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/
+
+const CREATE_STEPS = [
+  {
+    title: 'Cấp tài khoản',
+    helper: 'Tạo email đăng nhập và mật khẩu ban đầu.',
+    icon: AdminPanelSettingsOutlined,
+  },
+  {
+    title: 'Chủ cơ sở đăng nhập',
+    helper: 'Tài khoản được gắn sẵn với cơ sở mới.',
+    icon: CheckCircleOutlineRounded,
+  },
+  {
+    title: 'Cài đặt cơ sở',
+    helper: 'Chủ cơ sở hoàn thiện hồ sơ và cấu hình vận hành.',
+    icon: SettingsOutlined,
+  },
+]
 
 type ViewMode = 'list' | 'card'
 type ModalMode = 'create' | 'view' | 'edit'
@@ -112,11 +143,14 @@ export function AdminBranchesPage() {
   const [modalMode, setModalMode] = useState<ModalMode>('view')
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null)
   const [formValues, setFormValues] = useState<BranchFormValues>(EMPTY_FORM)
+  const [createValues, setCreateValues] = useState<CreateBranchValues>(EMPTY_CREATE_FORM)
   const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  const [isOwnerStatusDialogOpen, setIsOwnerStatusDialogOpen] = useState(false)
 
   const branchesQuery = useQuery({
     queryKey: ['branches', { page, search }],
-    queryFn: () => getBranches({ page, limit: 10, search: search.trim() || undefined }),
+    queryFn: () => getBranches({ page, limit: 50, search: search.trim() || undefined }),
   })
 
   const branchDetailQuery = useQuery({
@@ -143,7 +177,7 @@ export function AdminBranchesPage() {
       active: branches.filter((branch) => branch.isActive).length,
       inactive: branches.filter((branch) => !branch.isActive).length,
     }),
-    [branches, meta?.totalItems],
+    [branches, meta?.totalItems]
   )
 
   const createMutation = useMutation({
@@ -181,14 +215,32 @@ export function AdminBranchesPage() {
     onError: (error) => setFormError(getErrorMessage(error)),
   })
 
+  const ownerStatusMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      updateBranchOwnerStatus(id, isActive),
+    onSuccess: async () => {
+      if (selectedBranchId) {
+        await queryClient.invalidateQueries({
+          queryKey: ['branches', selectedBranchId, 'overview'],
+        })
+      }
+      setIsOwnerStatusDialogOpen(false)
+    },
+    onError: (error) => setFormError(getErrorMessage(error)),
+  })
+
   const isSaving = createMutation.isPending || updateMutation.isPending
-  const isModalOpen = modalMode === 'create' || Boolean(selectedBranchId)
+  const isCreateMode = modalMode === 'create'
+  const isModalOpen = isCreateMode || Boolean(selectedBranchId)
 
   const openCreateModal = () => {
     setSelectedBranchId(null)
     setModalMode('create')
     setFormValues(EMPTY_FORM)
+    setCreateValues(EMPTY_CREATE_FORM)
+    setShowPassword(false)
     setFormError(null)
+    setIsOwnerStatusDialogOpen(false)
   }
 
   const openDetailModal = (branch: Branch) => {
@@ -209,6 +261,8 @@ export function AdminBranchesPage() {
     setSelectedBranchId(null)
     setModalMode('view')
     setFormValues(EMPTY_FORM)
+    setCreateValues(EMPTY_CREATE_FORM)
+    setShowPassword(false)
     setFormError(null)
   }
 
@@ -221,9 +275,33 @@ export function AdminBranchesPage() {
     setFormValues((current) => ({ ...current, [field]: value }))
   }
 
+  const handleCreateFormChange = (field: keyof CreateBranchValues, value: string) => {
+    setCreateValues((current) => ({ ...current, [field]: value }))
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError(null)
+
+    if (modalMode === 'create') {
+      const values = {
+        ownerEmail: createValues.ownerEmail.trim().toLowerCase(),
+        password: createValues.password,
+      }
+
+      if (!values.ownerEmail || !values.password) {
+        setFormError('Vui lòng nhập email đăng nhập và mật khẩu tạm cho chủ cơ sở.')
+        return
+      }
+
+      if (!PASSWORD_PATTERN.test(values.password)) {
+        setFormError('Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa, số và ký tự đặc biệt.')
+        return
+      }
+
+      createMutation.mutate(values)
+      return
+    }
 
     const values = {
       name: formValues.name.trim(),
@@ -233,13 +311,8 @@ export function AdminBranchesPage() {
       email: formValues.email.trim(),
     }
 
-    if (!values.name || (modalMode === 'create' && !values.code)) {
-      setFormError('Vui lòng nhập tên cơ sở và mã cơ sở.')
-      return
-    }
-
-    if (modalMode === 'create') {
-      createMutation.mutate(values)
+    if (!values.name) {
+      setFormError('Vui lòng nhập tên cơ sở.')
       return
     }
 
@@ -269,6 +342,14 @@ export function AdminBranchesPage() {
     setModalMode('edit')
   }
 
+  const handleOwnerStatusConfirm = () => {
+    if (!overview?.owner) return
+    ownerStatusMutation.mutate({
+      id: overview.owner.id,
+      isActive: !overview.owner.isActive,
+    })
+  }
+
   const renderBranchStatus = (branch: Branch) => (
     <Chip
       size="small"
@@ -292,8 +373,8 @@ export function AdminBranchesPage() {
             Quản lý cơ sở
           </Typography>
           <Typography variant="body2" sx={s.subtitle}>
-            Theo dõi danh sách cơ sở, xem thông tin vận hành, cập nhật hồ sơ và
-            kích hoạt hoặc tạm dừng cơ sở trong hệ thống.
+            Theo dõi danh sách cơ sở, xem thông tin vận hành, cập nhật hồ sơ và kích hoạt hoặc tạm
+            dừng cơ sở trong hệ thống.
           </Typography>
         </Box>
 
@@ -408,7 +489,12 @@ export function AdminBranchesPage() {
               onClick={() => openDetailModal(branch)}
             >
               <Stack spacing={2}>
-                <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
+                <Stack
+                  direction="row"
+                  alignItems="flex-start"
+                  justifyContent="space-between"
+                  gap={2}
+                >
                   <Box minWidth={0}>
                     <Stack direction="row" spacing={1} alignItems="center" mb={1}>
                       <Box component="span" sx={s.codeBadge}>
@@ -544,43 +630,176 @@ export function AdminBranchesPage() {
         maxWidth="md"
         PaperProps={{ sx: s.dialogPaper }}
       >
-        <DialogTitle>
+        <DialogTitle sx={isCreateMode ? s.createDialogTitle : undefined}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
-            <Box>
-              <Typography variant="h6" fontWeight={900}>
-                {modalMode === 'create'
-                  ? 'Thêm cơ sở mới'
-                  : modalMode === 'edit'
-                    ? 'Chỉnh sửa cơ sở'
-                    : selectedBranch?.name || 'Chi tiết cơ sở'}
-              </Typography>
-              {modalMode !== 'create' && selectedBranch && (
-                <Typography variant="body2" color="text.secondary">
-                  {selectedBranch.code || 'N/A'} · {selectedBranch.email || 'Chưa có email'}
-                </Typography>
+            <Stack direction="row" spacing={1.5} alignItems="center" minWidth={0}>
+              {isCreateMode && (
+                <Box sx={s.dialogIcon}>
+                  <AdminPanelSettingsOutlined />
+                </Box>
               )}
-            </Box>
-            {modalMode === 'view' && selectedBranch && (
-              <Tooltip title="Sửa cơ sở">
-                <IconButton color="primary" onClick={handleEditClick}>
-                  <EditOutlined />
+              <Box minWidth={0}>
+                <Typography variant="h6" fontWeight={900}>
+                  {isCreateMode
+                    ? 'Khởi tạo cơ sở mới'
+                    : modalMode === 'edit'
+                      ? 'Chỉnh sửa cơ sở'
+                      : selectedBranch?.name || 'Chi tiết cơ sở'}
+                </Typography>
+                {isCreateMode ? (
+                  <Typography variant="body2" sx={s.titleHelper}>
+                    Chỉ cần cấp tài khoản đăng nhập ban đầu; chủ cơ sở sẽ tự hoàn thiện cấu hình sau
+                    khi vào hệ thống.
+                  </Typography>
+                ) : (
+                  selectedBranch && (
+                    <Typography variant="body2" color="text.secondary">
+                      {selectedBranch.code || 'N/A'} · {selectedBranch.email || 'Chưa có email'}
+                    </Typography>
+                  )
+                )}
+              </Box>
+            </Stack>
+
+            <Stack direction="row" spacing={0.5} alignItems="center">
+              {modalMode === 'view' && selectedBranch && (
+                <Tooltip title="Sửa cơ sở">
+                  <IconButton color="primary" onClick={handleEditClick}>
+                    <EditOutlined />
+                  </IconButton>
+                </Tooltip>
+              )}
+              <Tooltip title="Đóng">
+                <IconButton onClick={closeModal} aria-label="Đóng">
+                  <CloseRounded />
                 </IconButton>
               </Tooltip>
-            )}
-            <IconButton onClick={closeModal}>
-              <CloseRounded />
-            </IconButton>
+            </Stack>
           </Stack>
         </DialogTitle>
 
-        <DialogContent dividers>
+        <DialogContent dividers sx={dialogContentSx}>
           {formError && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {formError}
             </Alert>
           )}
 
-          {modalMode === 'create' || modalMode === 'edit' ? (
+          {modalMode === 'create' ? (
+            <Box component="form" id="branch-form" onSubmit={handleSubmit}>
+              <Stack spacing={2.5}>
+                <Alert severity="info" icon={<InfoOutlined />} sx={s.createHelperAlert}>
+                  Hệ thống sẽ tự tạo hồ sơ cơ sở tạm thời và gắn tài khoản này làm chủ cơ sở.
+                </Alert>
+
+                <Box sx={s.createStepGrid}>
+                  {CREATE_STEPS.map((step) => {
+                    const Icon = step.icon
+
+                    return (
+                      <Box key={step.title} sx={s.createStepItem}>
+                        <Box sx={s.stepIcon}>
+                          <Icon fontSize="small" />
+                        </Box>
+                        <Box minWidth={0}>
+                          <Typography variant="subtitle2" fontWeight={850}>
+                            {step.title}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {step.helper}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    )
+                  })}
+                </Box>
+
+                <Box sx={s.ownerAccountPanel}>
+                  <Stack
+                    direction="row"
+                    alignItems="flex-start"
+                    justifyContent="space-between"
+                    gap={2}
+                    mb={2}
+                  >
+                    <Box>
+                      <Typography variant="subtitle1" fontWeight={900}>
+                        Tài khoản đăng nhập ban đầu
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" mt={0.35}>
+                        Chủ cơ sở dùng thông tin này để đăng nhập và bắt đầu cài đặt cơ sở của mình.
+                      </Typography>
+                    </Box>
+                    <Tooltip title="Email này là tài khoản hệ thống của chủ cơ sở, không phải email liên hệ riêng của cơ sở.">
+                      <InfoOutlined color="action" fontSize="small" />
+                    </Tooltip>
+                  </Stack>
+
+                  <Box sx={s.formGrid}>
+                    <TextField
+                      label="Email đăng nhập"
+                      type="email"
+                      value={createValues.ownerEmail}
+                      onChange={(event) => handleCreateFormChange('ownerEmail', event.target.value)}
+                      required
+                      fullWidth
+                      autoFocus
+                      autoComplete="email"
+                      helperText="Dùng làm tài khoản đăng nhập của chủ cơ sở."
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <EmailOutlined fontSize="small" />
+                          </InputAdornment>
+                        ),
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <Tooltip title="Sau khi tạo, email này sẽ được gắn với cơ sở mới.">
+                              <InfoOutlined color="action" fontSize="small" />
+                            </Tooltip>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+                    <TextField
+                      label="Mật khẩu tạm"
+                      type={showPassword ? 'text' : 'password'}
+                      value={createValues.password}
+                      onChange={(event) => handleCreateFormChange('password', event.target.value)}
+                      required
+                      fullWidth
+                      autoComplete="new-password"
+                      helperText="Tối thiểu 8 ký tự, gồm chữ hoa, số và ký tự đặc biệt."
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <LockOutlined fontSize="small" />
+                          </InputAdornment>
+                        ),
+                        endAdornment: (
+                          <InputAdornment position="end" sx={s.passwordAdornment}>
+                            <Tooltip title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+                              <IconButton
+                                edge="end"
+                                type="button"
+                                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                onClick={() => setShowPassword((value) => !value)}
+                              >
+                                {showPassword ? <VisibilityOffRounded /> : <VisibilityRounded />}
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Nên chuyển mật khẩu này cho chủ cơ sở qua kênh bảo mật.">
+                              <InfoOutlined color="action" fontSize="small" />
+                            </Tooltip>
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+                  </Box>
+                </Box>
+              </Stack>
+            </Box>
+          ) : modalMode === 'edit' ? (
             <Box component="form" id="branch-form" onSubmit={handleSubmit}>
               <Box sx={s.formGrid}>
                 <TextField
@@ -593,10 +812,9 @@ export function AdminBranchesPage() {
                 <TextField
                   label="Mã cơ sở"
                   value={formValues.code}
-                  onChange={(event) => handleFormChange('code', event.target.value)}
-                  required={modalMode === 'create'}
-                  disabled={modalMode === 'edit'}
+                  disabled
                   fullWidth
+                  helperText="Mã cơ sở được hệ thống tạo tự động."
                 />
                 <TextField
                   label="Số điện thoại"
@@ -605,7 +823,7 @@ export function AdminBranchesPage() {
                   fullWidth
                 />
                 <TextField
-                  label="Email"
+                  label="Email liên hệ"
                   type="email"
                   value={formValues.email}
                   onChange={(event) => handleFormChange('email', event.target.value)}
@@ -628,10 +846,15 @@ export function AdminBranchesPage() {
             </Stack>
           ) : selectedBranch ? (
             <Stack spacing={2.5}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ xs: 'flex-start', sm: 'center' }}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1}
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
+              >
                 {renderBranchStatus(selectedBranch)}
                 <Typography variant="body2" color="text.secondary">
-                  Tạo ngày {formatDate(selectedBranch.createdAt)} · Cập nhật {formatDate(selectedBranch.updatedAt)}
+                  Tạo ngày {formatDate(selectedBranch.createdAt)} · Cập nhật{' '}
+                  {formatDate(selectedBranch.updatedAt)}
                 </Typography>
               </Stack>
 
@@ -655,13 +878,41 @@ export function AdminBranchesPage() {
                     <CircularProgress size={22} />
                   ) : overview?.owner ? (
                     <Stack spacing={0.75}>
-                      <Typography fontWeight={800}>{overview.owner.fullName}</Typography>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Typography fontWeight={800}>{overview.owner.fullName}</Typography>
+                        <Chip
+                          size="small"
+                          color={overview.owner.isActive ? 'success' : 'default'}
+                          label={overview.owner.isActive ? 'Đang hoạt động' : 'Tạm ngừng'}
+                        />
+                      </Stack>
                       <Typography variant="body2" color="text.secondary">
                         {overview.owner.email}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         {overview.owner.phone || '-'}
                       </Typography>
+                      <Box pt={0.5}>
+                        <Button
+                          size="small"
+                          color={overview.owner.isActive ? 'warning' : 'success'}
+                          startIcon={
+                            overview.owner.isActive ? (
+                              <LockOutlined />
+                            ) : (
+                              <CheckCircleOutlineRounded />
+                            )
+                          }
+                          onClick={() => {
+                            setFormError(null)
+                            setIsOwnerStatusDialogOpen(true)
+                          }}
+                        >
+                          {overview.owner.isActive
+                            ? 'Tạm ngừng tài khoản'
+                            : 'Kích hoạt lại tài khoản'}
+                        </Button>
+                      </Box>
                     </Stack>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
@@ -715,7 +966,8 @@ export function AdminBranchesPage() {
                     Phòng học: {numberFormatter.format(overview?.settings.rooms.length ?? 0)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Ca học: {numberFormatter.format(overview?.settings.defaultSessionSlots.length ?? 0)}
+                    Ca học:{' '}
+                    {numberFormatter.format(overview?.settings.defaultSessionSlots.length ?? 0)}
                   </Typography>
                 </Stack>
               </Box>
@@ -725,38 +977,101 @@ export function AdminBranchesPage() {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 3, py: 2 }}>
+        <AppDialogActions>
           {modalMode === 'view' && selectedBranch ? (
             <>
-              <Button
-                color={selectedBranch.isActive ? 'warning' : 'success'}
-                startIcon={<PowerSettingsNewRounded />}
-                onClick={(event) => handleToggleActive(event, selectedBranch)}
-                disabled={toggleActiveMutation.isPending}
+              <Tooltip
+                title={selectedBranch.isActive ? 'Tạm dừng hoạt động cơ sở' : 'Kích hoạt lại cơ sở'}
               >
-                {selectedBranch.isActive ? 'Tạm dừng' : 'Kích hoạt'}
-              </Button>
+                <span>
+                  <Button
+                    color={selectedBranch.isActive ? 'warning' : 'success'}
+                    startIcon={<PowerSettingsNewRounded />}
+                    onClick={(event) => handleToggleActive(event, selectedBranch)}
+                    disabled={toggleActiveMutation.isPending}
+                  >
+                    {selectedBranch.isActive ? 'Tạm dừng' : 'Kích hoạt'}
+                  </Button>
+                </span>
+              </Tooltip>
               <Box flexGrow={1} />
               <Button onClick={closeModal}>Đóng</Button>
-              <Button
-                variant="contained"
-                startIcon={<EditOutlined />}
-                onClick={handleEditClick}
-              >
-                Sửa
-              </Button>
+              <Tooltip title="Chỉnh sửa thông tin cơ sở">
+                <Button variant="contained" startIcon={<EditOutlined />} onClick={handleEditClick}>
+                  Sửa
+                </Button>
+              </Tooltip>
             </>
           ) : (
             <>
               <Button onClick={modalMode === 'edit' ? () => setModalMode('view') : closeModal}>
                 Hủy
               </Button>
-              <Button type="submit" form="branch-form" variant="contained" disabled={isSaving}>
-                {isSaving ? 'Đang lưu...' : modalMode === 'create' ? 'Tạo cơ sở' : 'Lưu thay đổi'}
-              </Button>
+              <Tooltip
+                title={
+                  modalMode === 'create'
+                    ? 'Khởi tạo cơ sở và tài khoản chủ cơ sở'
+                    : 'Lưu thông tin cơ sở'
+                }
+              >
+                <span>
+                  <Button type="submit" form="branch-form" variant="contained" disabled={isSaving}>
+                    {isSaving
+                      ? 'Đang lưu...'
+                      : modalMode === 'create'
+                        ? 'Khởi tạo cơ sở'
+                        : 'Lưu thay đổi'}
+                  </Button>
+                </span>
+              </Tooltip>
             </>
           )}
-        </DialogActions>
+        </AppDialogActions>
+      </Dialog>
+
+      <Dialog
+        open={isOwnerStatusDialogOpen}
+        onClose={() => !ownerStatusMutation.isPending && setIsOwnerStatusDialogOpen(false)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>
+          <Typography variant="h6" fontWeight={900}>
+            {overview?.owner?.isActive
+              ? 'Tạm ngừng tài khoản chủ cơ sở'
+              : 'Kích hoạt lại tài khoản chủ cơ sở'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {overview?.owner?.fullName}
+          </Typography>
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity={overview?.owner?.isActive ? 'warning' : 'info'}>
+            {overview?.owner?.isActive
+              ? 'Tài khoản sẽ bị đăng xuất và không thể đăng nhập cho đến khi được kích hoạt lại. Trạng thái vận hành của cơ sở không bị thay đổi.'
+              : 'Tài khoản chủ cơ sở sẽ có thể đăng nhập và sử dụng hệ thống trở lại.'}
+          </Alert>
+        </DialogContent>
+        <AppDialogActions>
+          <Button
+            onClick={() => setIsOwnerStatusDialogOpen(false)}
+            disabled={ownerStatusMutation.isPending}
+          >
+            Hủy
+          </Button>
+          <Button
+            variant="contained"
+            color={overview?.owner?.isActive ? 'warning' : 'success'}
+            onClick={handleOwnerStatusConfirm}
+            disabled={!overview?.owner || ownerStatusMutation.isPending}
+          >
+            {ownerStatusMutation.isPending
+              ? 'Đang xử lý...'
+              : overview?.owner?.isActive
+                ? 'Tạm ngừng'
+                : 'Kích hoạt'}
+          </Button>
+        </AppDialogActions>
       </Dialog>
     </Stack>
   )

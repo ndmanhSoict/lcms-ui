@@ -27,33 +27,28 @@ export const styles = {
   logoWrapper: {
     display: 'flex',
     alignItems: 'center',
-    gap: 1,
+    width: { xs: 40, md: 116 },
+    height: 36,
     cursor: 'pointer',
     userSelect: 'none',
     ml: 0.5,
-  } satisfies SxProps<Theme>,
-
-  logoMark: {
-    width: 30,
-    height: 30,
-    borderRadius: 1.5,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    p: 0,
+    border: 0,
+    bgcolor: 'transparent',
     flexShrink: 0,
-  } satisfies SxProps<Theme>,
-
-  logoMarkText: {
-    color: '#fff',
-    fontSize: '0.625rem',
-    letterSpacing: '0.05em',
-  } satisfies SxProps<Theme>,
-
-  logoText: {
-    fontWeight: 700,
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    letterSpacing: '-0.02em',
+    overflow: { xs: 'hidden', md: 'visible' },
+    '& svg': {
+      display: 'block',
+      width: 116,
+      minWidth: 116,
+      height: 'auto',
+    },
+    '&:focus-visible': {
+      outline: '3px solid',
+      outlineColor: 'primary.light',
+      outlineOffset: 3,
+      borderRadius: 1.5,
+    },
   } satisfies SxProps<Theme>,
 
   // ── Notification ─────────────────────────────────────────────────

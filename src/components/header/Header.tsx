@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useUiStore } from '@/stores/uiStore'
 import { ROLE_HOME_ROUTE } from '@/constants/role'
+import { MessageMenu } from '@/features/messages'
 import HeaderLogo from './HeaderLogo'
 import NotificationMenu from './NotificationMenu'
 import UserMenu from './UserMenu'
@@ -25,7 +26,6 @@ export default function Header() {
   return (
     <AppBar position="fixed" elevation={0} color="inherit" sx={styles.appBar}>
       <Toolbar sx={styles.toolbar}>
-
         <Tooltip title="Menu">
           <IconButton size="small" onClick={toggleSidebar} sx={{ color: 'text.secondary' }}>
             <MenuIcon />
@@ -36,6 +36,7 @@ export default function Header() {
 
         <Box sx={styles.spacer} />
 
+        <MessageMenu />
         <NotificationMenu />
 
         <UserMenu
@@ -44,7 +45,6 @@ export default function Header() {
           onChangePassword={() => navigate({ to: '/change-password' })}
           onLogout={handleLogout}
         />
-
       </Toolbar>
     </AppBar>
   )

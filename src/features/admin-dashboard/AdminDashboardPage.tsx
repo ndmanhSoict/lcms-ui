@@ -8,61 +8,39 @@ import {
   LinearProgress,
   Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material'
-import AccountBalanceOutlined from '@mui/icons-material/AccountBalanceOutlined'
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined'
+import BusinessCenterOutlined from '@mui/icons-material/BusinessCenterOutlined'
+import Diversity3Outlined from '@mui/icons-material/Diversity3Outlined'
+import EmailOutlined from '@mui/icons-material/EmailOutlined'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
-import InsightsOutlined from '@mui/icons-material/InsightsOutlined'
-import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
-import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined'
-import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined'
-import { WelcomeBanner } from '@/app/components/welcome-banner'
-import { useAuthStore } from '@/stores/authStore'
+import PauseCircleOutlineRounded from '@mui/icons-material/PauseCircleOutlineRounded'
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined'
+import TaskAltRounded from '@mui/icons-material/TaskAltRounded'
 import { getSystemDashboard } from './admin-dashboard.api'
 import { adminDashboardStyles as s } from './admin-dashboard.styles'
 import type { SystemDashboardBranch } from './types'
 
 const EMPTY_BRANCHES: SystemDashboardBranch[] = []
 const numberFormatter = new Intl.NumberFormat('vi-VN')
-const currencyFormatter = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-})
 
 function formatNumber(value: number) {
   return numberFormatter.format(value || 0)
 }
 
-function formatCurrency(value: number) {
-  return currencyFormatter.format(value || 0)
+function getStatus(branch: SystemDashboardBranch) {
+  return branch.isActive
+    ? { label: 'Hoạt động', color: 'success' as const, icon: <TaskAltRounded /> }
+    : { label: 'Tạm dừng', color: 'default' as const, icon: <PauseCircleOutlineRounded /> }
 }
 
-function getBranchStatus(branch: SystemDashboardBranch) {
-  if (branch.unpaidAmount > 0 || branch.unpaidCount > 0) {
-    return { label: 'Cần thu phí', color: 'warning' as const }
-  }
-
-  if (branch.studentsActive === 0) {
-    return { label: 'Chưa có học sinh', color: 'default' as const }
-  }
-
-  if (branch.revenueThisMonth > 0) {
-    return { label: 'Có doanh thu', color: 'success' as const }
-  }
-
-  return { label: 'Đang theo dõi', color: 'info' as const }
+function getInitial(name: string) {
+  return name.trim().charAt(0).toUpperCase() || 'C'
 }
 
 export function AdminDashboardPage() {
-  const user = useAuthStore((state) => state.user)
-  const { data, isLoading, isError, dataUpdatedAt } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['reports', 'system-dashboard'],
     queryFn: getSystemDashboard,
   })
@@ -71,92 +49,73 @@ export function AdminDashboardPage() {
   const summary = data?.summary ?? {
     totalBranches: 0,
     totalStudents: 0,
-    totalRevenueThisMonth: 0,
-    totalUnpaid: 0,
-    totalUnpaidAmount: 0,
+    totalParents: 0,
+    totalTeachers: 0,
+    totalActiveBranches: 0,
+    totalPausedBranches: 0,
   }
 
-  const attentionBranches = useMemo(
+  const sortedBranches = useMemo(
     () =>
-      [...branches]
-        .sort((a, b) => {
-          const unpaidDiff = b.unpaidAmount - a.unpaidAmount
-          if (unpaidDiff !== 0) return unpaidDiff
-          return a.studentsActive - b.studentsActive
-        })
-        .slice(0, 4),
+      [...branches].sort((a, b) => {
+        if (a.isActive !== b.isActive) return a.isActive ? -1 : 1
+        return a.name.localeCompare(b.name, 'vi')
+      }),
     [branches],
   )
-
-  const topRevenue = useMemo(
-    () =>
-      [...branches]
-        .sort((a, b) => b.revenueThisMonth - a.revenueThisMonth)
-        .slice(0, 4),
-    [branches],
-  )
-
-  const updatedLabel = dataUpdatedAt
-    ? new Intl.DateTimeFormat('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }).format(dataUpdatedAt)
-    : 'Đang cập nhật'
 
   const metrics = [
     {
-      label: 'Tổng cơ sở',
-      value: formatNumber(summary.totalBranches),
-      icon: AccountBalanceOutlined,
-      color: '#4F8EF7',
-    },
-    {
-      label: 'Học sinh đang học',
-      value: formatNumber(summary.totalStudents),
-      icon: GroupsOutlined,
+      label: 'Cơ sở hoạt động',
+      value: formatNumber(summary.totalActiveBranches),
+      helper: `${formatNumber(summary.totalPausedBranches)} cơ sở tạm dừng`,
+      icon: BusinessCenterOutlined,
       color: '#10B981',
     },
     {
-      label: 'Doanh thu tháng này',
-      value: formatCurrency(summary.totalRevenueThisMonth),
-      icon: PaymentsOutlined,
+      label: 'Học sinh',
+      value: formatNumber(summary.totalStudents),
+      helper: 'Đang hoạt động',
+      icon: SchoolOutlined,
+      color: '#4F8EF7',
+    },
+    {
+      label: 'Phụ huynh',
+      value: formatNumber(summary.totalParents),
+      helper: 'Tài khoản đang hoạt động',
+      icon: Diversity3Outlined,
       color: '#F59E0B',
     },
     {
-      label: 'Chưa thanh toán',
-      value: formatCurrency(summary.totalUnpaidAmount),
-      helper: `${formatNumber(summary.totalUnpaid)} khoản`,
-      icon: ReceiptLongOutlined,
-      color: '#EF4444',
+      label: 'Giáo viên',
+      value: formatNumber(summary.totalTeachers),
+      helper: 'Tài khoản đang hoạt động',
+      icon: GroupsOutlined,
+      color: '#7C3AED',
     },
   ]
 
   return (
     <Stack sx={s.page}>
-      <WelcomeBanner user={user} />
-
-      <Box sx={s.header}>
-        <Box>
-          <Typography variant="h4" fontWeight={800}>
-            Tổng quan hệ thống
-          </Typography>
-          <Typography variant="body2" sx={s.subtitle}>
-            Toàn cảnh vận hành theo từng cơ sở, số học sinh đang học, doanh thu
-            trong tháng và các khoản cần theo dõi.
-          </Typography>
+      <Box sx={s.hero}>
+        <Box sx={s.heroCopy}>
+          <Box sx={s.heroIcon}>
+            <ApartmentOutlined />
+          </Box>
+          <Box minWidth={0}>
+            <Typography variant="h4" fontWeight={900}>
+              Tổng quan cơ sở
+            </Typography>
+            <Typography variant="body2" sx={s.subtitle}>
+              Theo dõi nhanh từng cơ sở qua email liên hệ, số lượng người dùng và trạng thái vận hành.
+            </Typography>
+          </Box>
         </Box>
-
-        <Typography variant="caption" sx={s.updatedBox}>
-          Cập nhật: {updatedLabel}
-        </Typography>
       </Box>
 
       {isError && (
         <Alert severity="error">
-          Chưa tải được dữ liệu tổng quan hệ thống. Vui lòng thử lại sau.
+          Chưa tải được dữ liệu tổng quan cơ sở. Vui lòng thử lại sau.
         </Alert>
       )}
 
@@ -165,182 +124,135 @@ export function AdminDashboardPage() {
           const Icon = metric.icon
 
           return (
-            <Paper key={metric.label} elevation={0} sx={s.metricCard}>
-              <Stack direction="row" alignItems="center" spacing={1.5}>
+            <Paper key={metric.label} elevation={0} sx={s.metricCard(metric.color)}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5}>
                 <Box sx={s.metricIcon(metric.color)}>
                   <Icon />
                 </Box>
-                <Typography variant="body2" sx={s.metricLabel}>
-                  {metric.label}
-                </Typography>
+                {isLoading && <CircularProgress size={18} />}
               </Stack>
 
-              <Typography variant="h5" fontWeight={800} sx={s.metricValue}>
+              <Typography variant="h4" fontWeight={900} sx={s.metricValue}>
                 {isLoading ? '-' : metric.value}
               </Typography>
-
-              {metric.helper && (
-                <Typography variant="caption" color="text.secondary">
-                  {isLoading ? 'Đang tải dữ liệu' : metric.helper}
-                </Typography>
-              )}
+              <Typography variant="body2" sx={s.metricLabel}>
+                {metric.label}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {isLoading ? 'Đang tải dữ liệu' : metric.helper}
+              </Typography>
             </Paper>
           )
         })}
       </Box>
 
-      <Box sx={s.insightGrid}>
-        <Paper elevation={0} sx={s.panel}>
-          <Box sx={s.panelTitle}>
-            <InsightsOutlined color="primary" />
-            <Typography variant="subtitle1" fontWeight={800}>
-              Cơ sở cần chú ý
-            </Typography>
-          </Box>
-
-          <Stack spacing={2}>
-            {isLoading ? (
-              <LinearProgress />
-            ) : attentionBranches.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                Chưa có dữ liệu cơ sở.
-              </Typography>
-            ) : (
-              attentionBranches.map((branch) => {
-                const status = getBranchStatus(branch)
-
-                return (
-                  <Box key={branch.id || branch.name} sx={s.branchSummaryRow}>
-                    <Box sx={s.branchSummaryMain}>
-                      <Typography fontWeight={800}>{branch.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {formatNumber(branch.studentsActive)} học sinh active
-                      </Typography>
-                    </Box>
-                    <Chip size="small" label={status.label} color={status.color} />
-                  </Box>
-                )
-              })
-            )}
-          </Stack>
-        </Paper>
-
-        <Paper elevation={0} sx={s.panel}>
-          <Box sx={s.panelTitle}>
-            <TrendingUpOutlined color="success" />
-            <Typography variant="subtitle1" fontWeight={800}>
-              Doanh thu nổi bật
-            </Typography>
-          </Box>
-
-          <Stack spacing={1.5}>
-            {isLoading ? (
-              <LinearProgress />
-            ) : topRevenue.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                Chưa có dữ liệu doanh thu.
-              </Typography>
-            ) : (
-              topRevenue.map((branch) => (
-                <Box key={branch.id || branch.name} sx={s.revenueRow}>
-                  <Typography variant="body2" fontWeight={700}>
-                    {branch.name}
-                  </Typography>
-                  <Typography variant="body2" fontWeight={800}>
-                    {formatCurrency(branch.revenueThisMonth)}
-                  </Typography>
-                </Box>
-              ))
-            )}
-          </Stack>
-        </Paper>
-      </Box>
-
-      <Paper elevation={0} sx={s.tablePaper}>
-        <Box sx={s.tableHeader}>
+      <Box sx={s.directoryPanel}>
+        <Box sx={s.directoryHeader}>
           <Box>
-            <Typography variant="h6" fontWeight={800}>
-              Hiệu suất theo cơ sở
+            <Typography variant="h6" fontWeight={900}>
+              Danh sách cơ sở
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Cập nhật theo dashboard toàn hệ thống.
+              {isLoading
+                ? 'Đang tải dữ liệu cơ sở'
+                : `${formatNumber(summary.totalBranches)} cơ sở trong hệ thống`}
             </Typography>
           </Box>
-
-          {isLoading && <CircularProgress size={22} />}
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Chip
+              size="small"
+              color="success"
+              icon={<TaskAltRounded />}
+              label={`${formatNumber(summary.totalActiveBranches)} hoạt động`}
+            />
+            <Chip
+              size="small"
+              icon={<PauseCircleOutlineRounded />}
+              label={`${formatNumber(summary.totalPausedBranches)} tạm dừng`}
+            />
+          </Stack>
         </Box>
 
-        {!isLoading && branches.length === 0 ? (
+        {isLoading ? (
+          <Box sx={s.loadingBox}>
+            <LinearProgress />
+            <Typography variant="body2" color="text.secondary">
+              Đang đồng bộ danh sách cơ sở...
+            </Typography>
+          </Box>
+        ) : sortedBranches.length === 0 ? (
           <Box sx={s.emptyState}>
-            <Typography variant="subtitle1" fontWeight={700}>
-              Chưa có dữ liệu tổng quan
+            <ApartmentOutlined color="primary" />
+            <Typography variant="subtitle1" fontWeight={800} mt={1}>
+              Chưa có cơ sở nào
             </Typography>
             <Typography variant="body2" color="text.secondary" mt={0.5}>
-              Khi có cơ sở hoặc dữ liệu báo cáo, hệ thống sẽ hiển thị tại đây.
+              Khi tạo cơ sở mới, thông tin sẽ xuất hiện tại đây.
             </Typography>
           </Box>
         ) : (
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Cơ sở</TableCell>
-                  <TableCell align="right">Học sinh active</TableCell>
-                  <TableCell align="right">Doanh thu tháng</TableCell>
-                  <TableCell align="right">Chưa thanh toán</TableCell>
-                  <TableCell align="right">Số tiền</TableCell>
-                  <TableCell align="right">Trạng thái</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {isLoading
-                  ? Array.from({ length: 4 }).map((_, index) => (
-                      <TableRow key={index}>
-                        <TableCell colSpan={6}>
-                          <Typography variant="body2" color="text.secondary">
-                            Đang tải dữ liệu...
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  : branches.map((branch) => {
-                      const status = getBranchStatus(branch)
+          <Box sx={s.branchGrid}>
+            {sortedBranches.map((branch) => {
+              const status = getStatus(branch)
 
-                      return (
-                        <TableRow key={branch.id || branch.name} hover>
-                          <TableCell>
-                            <Stack spacing={0.75}>
-                              <Typography fontWeight={700}>{branch.name}</Typography>
-                              {branch.code && (
-                                <Box component="span" sx={s.branchCode}>
-                                  {branch.code}
-                                </Box>
-                              )}
-                            </Stack>
-                          </TableCell>
-                          <TableCell align="right">
-                            {formatNumber(branch.studentsActive)}
-                          </TableCell>
-                          <TableCell align="right">
-                            {formatCurrency(branch.revenueThisMonth)}
-                          </TableCell>
-                          <TableCell align="right">
-                            {formatNumber(branch.unpaidCount)}
-                          </TableCell>
-                          <TableCell align="right">
-                            {formatCurrency(branch.unpaidAmount)}
-                          </TableCell>
-                          <TableCell align="right">
-                            <Chip size="small" label={status.label} color={status.color} />
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              return (
+                <Paper key={branch.id || branch.name} elevation={0} sx={s.branchCard(branch.isActive)}>
+                  <Stack spacing={2.25}>
+                    <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
+                      <Stack direction="row" spacing={1.5} minWidth={0}>
+                        <Box sx={s.branchAvatar(branch.isActive)}>{getInitial(branch.name)}</Box>
+                        <Box minWidth={0}>
+                          <Typography variant="h6" fontWeight={900} sx={s.branchName}>
+                            {branch.name}
+                          </Typography>
+                          <Box sx={s.emailLine}>
+                            <EmailOutlined />
+                            <Typography variant="body2">
+                              {branch.contactEmail || 'Chưa có email liên hệ'}
+                            </Typography>
+                          </Box>
+                        </Box>
+                      </Stack>
+
+                      <Chip
+                        size="small"
+                        color={status.color}
+                        icon={status.icon}
+                        label={status.label}
+                        sx={s.statusChip(branch.isActive)}
+                      />
+                    </Stack>
+
+                    <Box sx={s.userCountGrid}>
+                      <Box sx={s.userCountItem('#4F8EF7')}>
+                        <SchoolOutlined />
+                        <Typography variant="h6" fontWeight={900}>
+                          {formatNumber(branch.studentsActive)}
+                        </Typography>
+                        <Typography variant="caption">Học sinh</Typography>
+                      </Box>
+                      <Box sx={s.userCountItem('#F59E0B')}>
+                        <Diversity3Outlined />
+                        <Typography variant="h6" fontWeight={900}>
+                          {formatNumber(branch.parentsActive)}
+                        </Typography>
+                        <Typography variant="caption">Phụ huynh</Typography>
+                      </Box>
+                      <Box sx={s.userCountItem('#7C3AED')}>
+                        <GroupsOutlined />
+                        <Typography variant="h6" fontWeight={900}>
+                          {formatNumber(branch.teachersActive)}
+                        </Typography>
+                        <Typography variant="caption">Giáo viên</Typography>
+                      </Box>
+                    </Box>
+                  </Stack>
+                </Paper>
+              )
+            })}
+          </Box>
         )}
-      </Paper>
+      </Box>
     </Stack>
   )
 }

@@ -59,6 +59,10 @@ function getRefId(value: string | StudentRef | undefined) {
   return value._id ?? value.id ?? ''
 }
 
+function arrayValue<T>(value: T[] | undefined): T[] {
+  return Array.isArray(value) ? value : []
+}
+
 function normalizeRecord(item: AttendanceDto): AttendanceRecordItem {
   return {
     id: item._id ?? item.id ?? '',
@@ -106,7 +110,7 @@ export async function getTeacherSessionAttendance(sessionId: string): Promise<Se
   try {
     const { data } = await api.get<ApiResponse<SessionAttendanceDto>>(`/sessions/${sessionId}/attendance`)
     const payload = data.data
-    const records = (payload?.records ?? []).map(normalizeRecord)
+    const records = arrayValue(payload?.records).map(normalizeRecord)
 
     return {
       sessionId: payload?.session_id ?? payload?.sessionId ?? sessionId,
@@ -138,7 +142,7 @@ export async function markTeacherSessionAttendance(
     toPayload(records),
   )
   const payload = data.data
-  const attendanceRecords = (payload?.attendance_records ?? []).map(normalizeRecord)
+  const attendanceRecords = arrayValue(payload?.attendance_records).map(normalizeRecord)
 
   return {
     sessionId: payload?.session_id ?? payload?.sessionId ?? sessionId,

@@ -1,19 +1,20 @@
 export interface SystemDashboardBranch {
   id: string
   name: string
-  code?: string
+  contactEmail: string
   studentsActive: number
-  revenueThisMonth: number
-  unpaidCount: number
-  unpaidAmount: number
+  parentsActive: number
+  teachersActive: number
+  isActive: boolean
 }
 
 export interface SystemDashboardSummary {
   totalBranches: number
   totalStudents: number
-  totalRevenueThisMonth: number
-  totalUnpaid: number
-  totalUnpaidAmount: number
+  totalParents: number
+  totalTeachers: number
+  totalActiveBranches: number
+  totalPausedBranches: number
 }
 
 export interface SystemDashboardData {

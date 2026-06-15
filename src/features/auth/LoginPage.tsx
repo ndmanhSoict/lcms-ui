@@ -14,6 +14,7 @@ import {
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { AxiosError } from 'axios'
+import BrandLogo from '@/components/brand/BrandLogo'
 import { ROLE_HOME_ROUTE } from '@/constants/role'
 import { useAuthStore } from '@/stores/authStore'
 import { login } from './auth.api'
@@ -65,10 +66,9 @@ export function LoginPage() {
     <Box sx={s.page}>
       <Box sx={s.brandPanel}>
         <Box sx={s.brandContent}>
-          <Box sx={s.logoMark}>LC</Box>
-          <Typography variant="h3" fontWeight={900} lineHeight={1.08}>
-            LCMS
-          </Typography>
+          <Box sx={s.desktopLogo}>
+            <BrandLogo variant="inverse" width={230} />
+          </Box>
           <Typography variant="h5" fontWeight={700} mt={1.5}>
             Quản lý trung tâm học thêm theo từng vai trò
           </Typography>
@@ -81,7 +81,9 @@ export function LoginPage() {
 
       <Box sx={s.formPanel}>
         <Paper elevation={0} sx={s.formCard}>
-          <Box sx={s.mobileLogo}>LC</Box>
+          <Box sx={s.mobileLogo}>
+            <BrandLogo width={136} />
+          </Box>
 
           <Typography variant="h4" fontWeight={900}>
             Đăng nhập

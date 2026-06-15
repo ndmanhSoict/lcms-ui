@@ -1,9 +1,15 @@
 import type { SxProps, Theme } from '@mui/material'
 import { alpha } from '@mui/material/styles'
+import { keyframes } from '@emotion/react'
 import { layout } from '@/theme/spacing'
 
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+`
+
 export const branchClassesStyles = {
-  page: { gap: 3 } satisfies SxProps<Theme>,
+  page: { gap: 3, pb: 3, animation: `${rise} 360ms ease both` } satisfies SxProps<Theme>,
 
   header: {
     display: 'flex',
@@ -27,6 +33,20 @@ export const branchClassesStyles = {
     fontWeight: 800,
     whiteSpace: 'nowrap',
   } satisfies SxProps<Theme>,
+  heroAction: {
+    minHeight: 46,
+    px: 2.25,
+    borderRadius: 2.5,
+    bgcolor: 'common.white',
+    color: 'text.primary',
+    fontWeight: 900,
+    boxShadow: '0 12px 30px rgba(15,23,42,.16)',
+    '&:hover': {
+      bgcolor: 'common.white',
+      transform: 'translateY(-2px)',
+      boxShadow: '0 16px 36px rgba(15,23,42,.2)',
+    },
+  } satisfies SxProps<Theme>,
 
   toolbar: {
     p: 2,
@@ -35,10 +55,13 @@ export const branchClassesStyles = {
     borderColor: 'divider',
     bgcolor: 'background.paper',
     display: 'flex',
-    flexDirection: { xs: 'column', lg: 'row' },
-    alignItems: { xs: 'stretch', lg: 'center' },
+    flexDirection: { xs: 'column', xl: 'row' },
+    alignItems: { xs: 'stretch', xl: 'center' },
     justifyContent: 'space-between',
     gap: 2,
+  } satisfies SxProps<Theme>,
+  toolbarHeading: {
+    minWidth: { xl: 230 },
   } satisfies SxProps<Theme>,
 
   toolbarLeft: {
@@ -72,10 +95,27 @@ export const branchClassesStyles = {
     transition: 'border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease',
     '&:hover': {
       borderColor: 'primary.light',
-      boxShadow: 3,
-      transform: 'translateY(-1px)',
+      boxShadow: '0 20px 48px rgba(79,70,229,.12)',
+      transform: 'translateY(-5px)',
     },
   } satisfies SxProps<Theme>,
+  capacityTrack: {
+    height: 8,
+    borderRadius: 99,
+    bgcolor: 'background.default',
+    overflow: 'hidden',
+  } satisfies SxProps<Theme>,
+  capacityFill: (value: number) =>
+    ({
+      width: `${value}%`,
+      height: '100%',
+      borderRadius: 99,
+      background:
+        value >= 90
+          ? 'linear-gradient(90deg, #F59E0B, #EF4444)'
+          : 'linear-gradient(90deg, #4F8EF7, #7C3AED)',
+      transition: 'width 500ms ease',
+    }) satisfies SxProps<Theme>,
 
   codeBadge: {
     display: 'inline-flex',
@@ -101,6 +141,14 @@ export const branchClassesStyles = {
     border: '1px solid',
     borderColor: 'divider',
     overflow: 'hidden',
+    boxShadow: '0 12px 34px rgba(15,23,42,.04)',
+    '& .MuiTableHead-root': {
+      bgcolor: (theme) => alpha(theme.palette.secondary.main, 0.045),
+    },
+    '& .MuiTableCell-head': {
+      fontWeight: 900,
+      color: 'text.secondary',
+    },
   } satisfies SxProps<Theme>,
 
   clickableRow: {

@@ -1,9 +1,15 @@
 import type { SxProps, Theme } from '@mui/material'
 import { alpha } from '@mui/material/styles'
+import { keyframes } from '@emotion/react'
 import { layout } from '@/theme/spacing'
 
+const rise = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+`
+
 export const branchPeopleStyles = {
-  page: { gap: 3 } satisfies SxProps<Theme>,
+  page: { gap: 3, pb: 3, animation: `${rise} 360ms ease both` } satisfies SxProps<Theme>,
   header: {
     display: 'flex',
     flexDirection: { xs: 'column', md: 'row' },
@@ -23,6 +29,20 @@ export const branchPeopleStyles = {
     px: 2.25,
     fontWeight: 800,
     whiteSpace: 'nowrap',
+  } satisfies SxProps<Theme>,
+  heroAction: {
+    minHeight: 46,
+    px: 2.25,
+    borderRadius: 2.5,
+    bgcolor: 'common.white',
+    color: 'text.primary',
+    fontWeight: 900,
+    boxShadow: '0 12px 30px rgba(15,23,42,.16)',
+    '&:hover': {
+      bgcolor: 'common.white',
+      transform: 'translateY(-2px)',
+      boxShadow: '0 16px 36px rgba(15,23,42,.2)',
+    },
   } satisfies SxProps<Theme>,
   summaryGrid: {
     display: 'grid',
@@ -44,10 +64,13 @@ export const branchPeopleStyles = {
     borderColor: 'divider',
     bgcolor: 'background.paper',
     display: 'flex',
-    flexDirection: { xs: 'column', lg: 'row' },
-    alignItems: { xs: 'stretch', lg: 'center' },
+    flexDirection: { xs: 'column', xl: 'row' },
+    alignItems: { xs: 'stretch', xl: 'center' },
     justifyContent: 'space-between',
     gap: 2,
+  } satisfies SxProps<Theme>,
+  toolbarHeading: {
+    minWidth: { xl: 210 },
   } satisfies SxProps<Theme>,
   toolbarLeft: {
     display: 'flex',
@@ -74,6 +97,21 @@ export const branchPeopleStyles = {
     borderColor: 'divider',
     bgcolor: 'background.paper',
     minWidth: 0,
+    position: 'relative',
+    overflow: 'hidden',
+    transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
+    '&:before': {
+      content: '""',
+      position: 'absolute',
+      inset: '0 0 auto',
+      height: 3,
+      background: 'linear-gradient(90deg, #4F8EF7, #7C3AED, #10B981)',
+    },
+    '&:hover': {
+      transform: 'translateY(-5px)',
+      borderColor: 'primary.light',
+      boxShadow: '0 18px 44px rgba(15,23,42,.09)',
+    },
   } satisfies SxProps<Theme>,
   codeBadge: {
     display: 'inline-flex',
@@ -109,6 +147,14 @@ export const branchPeopleStyles = {
     border: '1px solid',
     borderColor: 'divider',
     overflow: 'hidden',
+    boxShadow: '0 12px 34px rgba(15,23,42,.04)',
+    '& .MuiTableHead-root': {
+      bgcolor: (theme) => alpha(theme.palette.primary.main, 0.045),
+    },
+    '& .MuiTableCell-head': {
+      fontWeight: 900,
+      color: 'text.secondary',
+    },
   } satisfies SxProps<Theme>,
   tableRow: {
     '&:hover': {
@@ -133,11 +179,133 @@ export const branchPeopleStyles = {
   } satisfies SxProps<Theme>,
   dialogPaper: {
     borderRadius: `${layout.radiusDialog}px`,
+    overflow: 'hidden',
+    boxShadow: (theme) => `0 24px 70px ${alpha(theme.palette.primary.main, 0.16)}`,
+    transition: 'max-width 220ms ease, width 220ms ease',
+  } satisfies SxProps<Theme>,
+  dialogTitle: {
+    p: 3,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 2,
+    background: (theme) =>
+      `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(theme.palette.success.main, 0.08)} 52%, ${alpha(theme.palette.warning.main, 0.1)} 100%)`,
+  } satisfies SxProps<Theme>,
+  dialogTitleIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 2,
+    display: 'grid',
+    placeItems: 'center',
+    color: 'primary.main',
+    bgcolor: 'background.paper',
+    border: '1px solid',
+    borderColor: 'divider',
+    boxShadow: (theme) => `0 12px 28px ${alpha(theme.palette.primary.main, 0.14)}`,
+    flexShrink: 0,
+    '& svg': {
+      fontSize: 28,
+    },
+  } satisfies SxProps<Theme>,
+  dialogSubtitle: {
+    mt: 0.5,
+    color: 'text.secondary',
+    lineHeight: 1.5,
+  } satisfies SxProps<Theme>,
+  dialogChip: {
+    height: 26,
+    borderRadius: `${layout.radiusChip}px`,
+    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+    color: 'primary.main',
+    fontWeight: 800,
   } satisfies SxProps<Theme>,
   formGrid: {
     display: 'grid',
     gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
     gap: 2,
+  } satisfies SxProps<Theme>,
+  formSection: {
+    gridColumn: { xs: 'auto', md: '1 / -1' },
+    p: { xs: 2, md: 2.5 },
+    borderRadius: `${layout.radiusCard}px`,
+    border: '1px solid',
+    borderColor: 'divider',
+    bgcolor: (theme) => alpha(theme.palette.background.default, 0.72),
+    transition: 'border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease',
+    '&:hover': {
+      borderColor: (theme) => alpha(theme.palette.primary.main, 0.36),
+      boxShadow: (theme) => `0 14px 34px ${alpha(theme.palette.primary.main, 0.08)}`,
+      transform: 'translateY(-1px)',
+    },
+  } satisfies SxProps<Theme>,
+  sectionHeading: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: 1.5,
+    mb: 2,
+  } satisfies SxProps<Theme>,
+  sectionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 1.5,
+    display: 'grid',
+    placeItems: 'center',
+    color: 'primary.main',
+    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+    flexShrink: 0,
+  } satisfies SxProps<Theme>,
+  sectionHelper: {
+    color: 'text.secondary',
+    lineHeight: 1.45,
+  } satisfies SxProps<Theme>,
+  sectionGrid: {
+    display: 'grid',
+    gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+    gap: 2,
+  } satisfies SxProps<Theme>,
+  passwordMeterWrap: {
+    mt: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 1.5,
+  } satisfies SxProps<Theme>,
+  passwordMeter: {
+    flex: 1,
+    display: 'grid',
+    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+    gap: 0.75,
+  } satisfies SxProps<Theme>,
+  passwordMeterSegment: {
+    height: 6,
+    borderRadius: 999,
+    transition: 'background-color 180ms ease',
+  } satisfies SxProps<Theme>,
+  accountNotice: {
+    minHeight: 56,
+    px: 1.5,
+    py: 1.25,
+    borderRadius: `${layout.radiusInput}px`,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 1,
+    color: 'success.main',
+    bgcolor: (theme) => alpha(theme.palette.success.main, 0.1),
+    border: '1px solid',
+    borderColor: (theme) => alpha(theme.palette.success.main, 0.22),
+  } satisfies SxProps<Theme>,
+  parentToggle: {
+    gridColumn: { xs: 'auto', md: '1 / -1' },
+    px: { xs: 1.5, md: 2 },
+    py: 1.5,
+    borderRadius: `${layout.radiusCard}px`,
+    border: '1px dashed',
+    borderColor: (theme) => alpha(theme.palette.primary.main, 0.32),
+    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.045),
+    '& .MuiCheckbox-root': {
+      mt: -0.75,
+      mr: 0.75,
+    },
   } satisfies SxProps<Theme>,
   fullRow: {
     gridColumn: { xs: 'auto', md: '1 / -1' },

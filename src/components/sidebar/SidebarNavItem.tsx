@@ -21,10 +21,11 @@ export default function SidebarNavItem({ item, open }: Props) {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (st) => st.location.pathname })
   const hasChildren = Boolean(item.children?.length)
+  const children = item.children ?? []
   const [expanded, setExpanded] = useState(false)
 
   const isActive = hasChildren
-    ? item.children!.some((c) => pathname === c.path)
+    ? children.some((c) => pathname === c.path)
     : pathname === item.path
 
   const handleClick = () => {
@@ -65,7 +66,7 @@ export default function SidebarNavItem({ item, open }: Props) {
       {/* Sub items */}
       {hasChildren && (
         <Collapse in={expanded && open} timeout={200} unmountOnExit>
-          {item.children!.map((child) => {
+          {children.map((child) => {
             const childActive = pathname === child.path
             return (
               <ListItemButton

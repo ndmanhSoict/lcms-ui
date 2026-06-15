@@ -14,6 +14,15 @@ export interface StudentScheduleSession {
   status: StudentScheduleStatus
   attendanceStatus: string
   location: string
+  materials: StudentScheduleMaterial[]
+}
+
+export interface StudentScheduleMaterial {
+  name: string
+  url: string
+  mimeType?: string
+  size?: number
+  uploadedAt?: string
 }
 
 export interface StudentScheduleSummary {

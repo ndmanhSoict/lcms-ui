@@ -39,6 +39,11 @@ export interface BranchFormValues {
   email: string
 }
 
+export interface CreateBranchValues {
+  ownerEmail: string
+  password: string
+}
+
 export interface BranchOwnerOverview {
   id: string
   fullName: string

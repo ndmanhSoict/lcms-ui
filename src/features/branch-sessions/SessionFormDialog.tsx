@@ -4,14 +4,18 @@ import {
   Box,
   Button,
   Dialog,
-  DialogActions,
   DialogContent,
-  DialogTitle,
+  InputAdornment,
   MenuItem,
   TextField,
-  Typography,
+  Tooltip,
 } from '@mui/material'
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined'
+import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined'
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
+import { AppDialogActions, AppDialogHeader, dialogContentSx } from '@/components/dialog'
 import { branchSessionsStyles as s } from './branch-sessions.styles'
+import type { ClassroomItem } from '@/features/branch-classrooms'
 import type { ClassOption, SessionFormValues } from './types'
 
 interface Props {
@@ -19,6 +23,7 @@ interface Props {
   mode: 'create' | 'edit'
   values: SessionFormValues
   classes: ClassOption[]
+  rooms?: ClassroomItem[]
   classDisabled?: boolean
   error?: string | null
   isSaving?: boolean
@@ -32,6 +37,7 @@ export function SessionFormDialog({
   mode,
   values,
   classes,
+  rooms = [],
   classDisabled,
   error,
   isSaving,
@@ -46,12 +52,15 @@ export function SessionFormDialog({
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" PaperProps={{ sx: s.dialogPaper }}>
-      <DialogTitle>
-        <Typography variant="h6" fontWeight={900}>
-          {mode === 'edit' ? 'Cập nhật buổi học' : 'Thêm buổi học mới'}
-        </Typography>
-      </DialogTitle>
-      <DialogContent dividers>
+      <AppDialogHeader
+        icon={<EventAvailableOutlined />}
+        title={mode === 'edit' ? 'Cập nhật buổi học' : 'Thêm buổi học mới'}
+        helper="Chọn lớp, ngày học, khung giờ và phòng để buổi học có thông tin lịch rõ ràng."
+        chipLabel={mode === 'edit' ? 'Chỉnh sửa' : 'Buổi mới'}
+        tooltip="Phòng học là thông tin bắt buộc khi tạo hoặc cập nhật buổi học."
+        onClose={onClose}
+      />
+      <DialogContent dividers sx={dialogContentSx}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <Box component="form" id="session-form" onSubmit={handleSubmit} sx={s.formGrid}>
           <TextField
@@ -62,6 +71,7 @@ export function SessionFormDialog({
             disabled={classDisabled}
             required
             fullWidth
+            helperText={classDisabled ? 'Lớp học đã được cố định từ màn hình chi tiết.' : 'Chọn lớp hoặc khóa học cần lên lịch.'}
           >
             {classes.map((item) => (
               <MenuItem key={item.id} value={item.id}>
@@ -77,7 +87,36 @@ export function SessionFormDialog({
             InputLabelProps={{ shrink: true }}
             required
             fullWidth
+            helperText="Ngày diễn ra buổi học."
           />
+          <TextField
+            select
+            label="Phòng học"
+            value={values.roomId}
+            onChange={(event) => onChange('roomId', event.target.value)}
+            required
+            fullWidth
+            helperText="Thông tin phòng sẽ đi kèm buổi học."
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <MeetingRoomOutlined fontSize="small" />
+                </InputAdornment>
+              ),
+            }}
+          >
+            {rooms.length === 0 ? (
+              <MenuItem value="" disabled>
+                Chưa có phòng học khả dụng
+              </MenuItem>
+            ) : (
+              rooms.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.code} · {item.capacity} chỗ
+                </MenuItem>
+              ))
+            )}
+          </TextField>
           <TextField
             label="Giờ bắt đầu"
             type="time"
@@ -86,6 +125,14 @@ export function SessionFormDialog({
             InputLabelProps={{ shrink: true }}
             required
             fullWidth
+            helperText="Giờ bắt đầu theo lịch học thực tế."
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <ScheduleOutlined fontSize="small" />
+                </InputAdornment>
+              ),
+            }}
           />
           <TextField
             label="Giờ kết thúc"
@@ -95,6 +142,14 @@ export function SessionFormDialog({
             InputLabelProps={{ shrink: true }}
             required
             fullWidth
+            helperText="Giờ kết thúc dự kiến của buổi học."
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <ScheduleOutlined fontSize="small" />
+                </InputAdornment>
+              ),
+            }}
           />
           {mode === 'edit' && (
             <TextField
@@ -118,15 +173,20 @@ export function SessionFormDialog({
             multiline
             minRows={2}
             fullWidth
+            helperText="Ghi nhanh nội dung chính để giáo viên và nhân viên dễ theo dõi."
           />
         </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
+      <AppDialogActions>
         <Button onClick={onClose} disabled={isSaving}>Hủy</Button>
-        <Button type="submit" form="session-form" variant="contained" disabled={isSaving}>
-          {isSaving ? 'Đang lưu...' : mode === 'edit' ? 'Lưu thay đổi' : 'Tạo buổi học'}
-        </Button>
-      </DialogActions>
+        <Tooltip title={mode === 'edit' ? 'Lưu lịch buổi học' : 'Tạo buổi học mới'}>
+          <span>
+            <Button type="submit" form="session-form" variant="contained" disabled={isSaving}>
+              {isSaving ? 'Đang lưu...' : mode === 'edit' ? 'Lưu thay đổi' : 'Tạo buổi học'}
+            </Button>
+          </span>
+        </Tooltip>
+      </AppDialogActions>
     </Dialog>
   )
 }
