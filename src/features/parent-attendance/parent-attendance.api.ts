@@ -15,8 +15,6 @@ interface ParentAttendanceDto {
     total?: number
     present?: number
     absent?: number
-    late?: number
-    excused?: number
     attendance_rate?: number
     attendanceRate?: number
   }
@@ -48,6 +46,10 @@ function arrayValue(value: unknown) {
   return Array.isArray(value) ? value : []
 }
 
+function attendanceStatus(value: unknown) {
+  return text(value) === 'present' ? 'present' : 'absent'
+}
+
 function normalizeRecord(item: unknown): ParentAttendanceRecord {
   const raw = record(item)
 
@@ -67,7 +69,7 @@ function normalizeRecord(item: unknown): ParentAttendanceRecord {
     endTime: firstText(raw.end_time, raw.endTime),
     sessionStatus: firstText(raw.session_status, raw.sessionStatus),
     attendanceStatus: firstText(raw.attendance_status, raw.attendanceStatus),
-    status: firstText(raw.status) || 'present',
+    status: attendanceStatus(raw.status),
     sessionDate: firstText(raw.session_date, raw.sessionDate),
     markedAt: firstText(raw.marked_at, raw.markedAt),
     editedCount: numberValue(raw.edited_count ?? raw.editedCount),
@@ -79,8 +81,6 @@ function normalizeSummary(summary: ParentAttendanceDto['summary']): ParentAttend
     total: numberValue(summary?.total),
     present: numberValue(summary?.present),
     absent: numberValue(summary?.absent),
-    late: numberValue(summary?.late),
-    excused: numberValue(summary?.excused),
     attendanceRate: numberValue(summary?.attendance_rate ?? summary?.attendanceRate),
   }
 }

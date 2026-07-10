@@ -39,6 +39,7 @@ import {
   resolveAttachmentUrl,
   submitAssignment,
 } from './assignments.api'
+import { FileUploadPreviewGrid } from './FileUploadPreviewGrid'
 import type { AssignmentItem, SubmissionAnswer } from './types'
 
 const EMPTY_ASSIGNMENTS: AssignmentItem[] = []
@@ -460,11 +461,20 @@ export function StudentAssignmentsPage() {
                         multiple
                         accept="image/*,application/pdf,.doc,.docx"
                         sx={{ display: 'none' }}
-                        onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
+                        onChange={(event) => {
+                          const selectedFiles = Array.from(event.target.files ?? [])
+                          setFiles((current) => [...current, ...selectedFiles])
+                          event.currentTarget.value = ''
+                        }}
                       />
                     </Button>
                   </Tooltip>
-                  {files.length > 0 && <Alert severity="info">{files.length} file đã chọn</Alert>}
+                  <FileUploadPreviewGrid
+                    files={files}
+                    onRemove={(index) =>
+                      setFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))
+                    }
+                  />
                 </>
               )}
             </Stack>

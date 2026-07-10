@@ -35,7 +35,12 @@ import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined'
 import { AppDialogActions, AppDialogHeader, appDialogPaperSx, dialogContentSx } from '@/components/dialog'
 import { getParentOverview } from '@/features/parent-dashboard/parent-dashboard.api'
 import { flushVnpayDebugLogs, logVnpayDebug, logVnpayUrlQueryParams } from '@/utils/vnpay-debug'
-import { createParentVnpayPayment, getParentInvoices, getParentPaymentHistory } from './parent-finance.api'
+import {
+  createParentBulkVnpayPayment,
+  createParentVnpayPayment,
+  getParentInvoices,
+  getParentPaymentHistory,
+} from './parent-finance.api'
 import { parentFinanceStyles as s } from './parent-finance.styles'
 import type {
   ParentInvoice,
@@ -317,7 +322,7 @@ function VnpayQrDialog({
       />
       <DialogContent dividers sx={dialogContentSx}>
         <Stack spacing={2.25}>
-          {invoice && (
+          {invoice ? (
             <Box sx={s.sideCard('#F59E0B')}>
               <Typography variant="subtitle2" fontWeight={950}>
                 {invoice.invoiceCode} · {invoice.studentName}
@@ -329,7 +334,19 @@ function VnpayQrDialog({
                 {formatCurrency(payment?.amount ?? invoice.remainingAmount)}
               </Typography>
             </Box>
-          )}
+          ) : payment ? (
+            <Box sx={s.sideCard('#F59E0B')}>
+              <Typography variant="subtitle2" fontWeight={950}>
+                Thanh toán toàn bộ học phí
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Tổng các phiếu phụ huynh đã chọn
+              </Typography>
+              <Typography variant="h5" fontWeight={950} mt={1}>
+                {formatCurrency(payment.amount)}
+              </Typography>
+            </Box>
+          ) : null}
 
           <Box sx={s.qrBox}>
             {qrDataUrl ? (
@@ -470,12 +487,27 @@ export function ParentFinancePage() {
   const paymentMutation = useMutation({
     mutationFn: (invoice: ParentInvoice) =>
       createParentVnpayPayment(invoice.id, `${window.location.origin}/parent/invoices`),
-    onSuccess: (payment) => {
+    onSuccess: (payment, invoice) => {
       if (!payment.paymentUrl) return
 
       setSelectedInvoice(invoice)
       setPaymentInfo(payment)
       logVnpayUrlQueryParams('[FE][VNPay][parent][before redirect query params]', payment.paymentUrl)
+      window.setTimeout(() => {
+        window.location.href = payment.paymentUrl
+      }, 800)
+    },
+  })
+
+  const bulkPaymentMutation = useMutation({
+    mutationFn: (invoiceIds: string[]) =>
+      createParentBulkVnpayPayment(invoiceIds, `${window.location.origin}/parent/invoices`),
+    onSuccess: (payment) => {
+      if (!payment.paymentUrl) return
+
+      setSelectedInvoice(null)
+      setPaymentInfo(payment)
+      logVnpayUrlQueryParams('[FE][VNPay][parent][before bulk redirect query params]', payment.paymentUrl)
       window.setTimeout(() => {
         window.location.href = payment.paymentUrl
       }, 800)
@@ -612,6 +644,12 @@ export function ParentFinancePage() {
         </Alert>
       )}
 
+      {bulkPaymentMutation.isError && (
+        <Alert severity="error">
+          Chưa tạo được link thanh toán toàn bộ. Vui lòng thử lại hoặc liên hệ trung tâm.
+        </Alert>
+      )}
+
       <Box sx={s.metricGrid}>
         {metrics.map((metric) => {
           const Icon = metric.icon
@@ -672,6 +710,21 @@ export function ParentFinancePage() {
             ))}
           </Select>
         </FormControl>
+
+        <Button
+          variant="contained"
+          color="warning"
+          startIcon={<QrCode2Outlined />}
+          disabled={invoicesQuery.isLoading || paymentMutation.isPending || bulkPaymentMutation.isPending}
+          onClick={() => {
+            logVnpayDebug('[FE][VNPay][parent][click pay all button]', {
+              scope: 'all_payable_invoices',
+            })
+            bulkPaymentMutation.mutate([])
+          }}
+        >
+          Thanh toán toàn bộ
+        </Button>
       </Box>
 
       <Box sx={s.contentGrid}>
@@ -693,7 +746,7 @@ export function ParentFinancePage() {
           ) : (
             <InvoiceList
               invoices={invoices}
-              isCreatingPayment={paymentMutation.isPending}
+              isCreatingPayment={paymentMutation.isPending || bulkPaymentMutation.isPending}
               onCreatePayment={(invoice) => {
                 logVnpayDebug('[FE][VNPay][parent][click pay button]', {
                   invoice_id: invoice.id,

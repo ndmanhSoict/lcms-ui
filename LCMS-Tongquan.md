@@ -373,7 +373,7 @@ Hệ thống cập nhật trạng thái công nợ
   "records": [
     {
       "studentId": "ObjectId → students",
-      "status": "present | absent | late | excused",
+      "status": "present | absent",
       "note": "string"
     }
   ],

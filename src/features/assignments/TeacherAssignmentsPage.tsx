@@ -51,6 +51,7 @@ import {
   releaseAssignmentAnswers,
   resolveAttachmentUrl,
 } from './assignments.api'
+import { FileUploadPreviewGrid } from './FileUploadPreviewGrid'
 import type {
   AssignmentFormValues,
   AssignmentItem,
@@ -786,18 +787,26 @@ export function TeacherAssignmentsPage() {
                   multiple
                   accept="image/*,application/pdf,.doc,.docx"
                   sx={{ display: 'none' }}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const selectedFiles = Array.from(event.target.files ?? [])
                     setForm((current) => ({
                       ...current,
-                      files: Array.from(event.target.files ?? []),
+                      files: [...current.files, ...selectedFiles],
                     }))
-                  }
+                    event.currentTarget.value = ''
+                  }}
                 />
               </Button>
             </Tooltip>
-            {form.files.length > 0 && (
-              <Alert severity="info">{form.files.length} file đã chọn</Alert>
-            )}
+            <FileUploadPreviewGrid
+              files={form.files}
+              onRemove={(index) =>
+                setForm((current) => ({
+                  ...current,
+                  files: current.files.filter((_, fileIndex) => fileIndex !== index),
+                }))
+              }
+            />
 
             <Tooltip title="Thêm câu hỏi trắc nghiệm hoặc trả lời ngắn">
               <Button
@@ -1242,13 +1251,22 @@ export function TeacherAssignmentsPage() {
                   multiple
                   accept="image/*"
                   sx={{ display: 'none' }}
-                  onChange={(event) => setFeedbackImages(Array.from(event.target.files ?? []))}
+                  onChange={(event) => {
+                    const selectedFiles = Array.from(event.target.files ?? [])
+                    setFeedbackImages((current) => [...current, ...selectedFiles])
+                    event.currentTarget.value = ''
+                  }}
                 />
               </Button>
             </Tooltip>
-            {feedbackImages.length > 0 && (
-              <Alert severity="info">Đã chọn {feedbackImages.length} ảnh nhận xét.</Alert>
-            )}
+            <FileUploadPreviewGrid
+              files={feedbackImages}
+              onRemove={(index) =>
+                setFeedbackImages((current) =>
+                  current.filter((_, fileIndex) => fileIndex !== index)
+                )
+              }
+            />
           </Stack>
         </DialogContent>
         <AppDialogActions>

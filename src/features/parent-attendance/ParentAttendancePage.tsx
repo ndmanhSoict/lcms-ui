@@ -21,9 +21,7 @@ import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined'
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
 import HighlightOffOutlined from '@mui/icons-material/HighlightOffOutlined'
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined'
-import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined'
-import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined'
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
 import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined'
 import { getParentOverview } from '@/features/parent-dashboard/parent-dashboard.api'
@@ -38,8 +36,6 @@ const percentFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits:
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof CheckCircleOutlineOutlined }> = {
   present: { label: 'Có mặt', color: '#10B981', icon: CheckCircleOutlineOutlined },
   absent: { label: 'Vắng', color: '#EF4444', icon: HighlightOffOutlined },
-  late: { label: 'Đi muộn', color: '#F59E0B', icon: PendingActionsOutlined },
-  excused: { label: 'Có phép', color: '#4F8EF7', icon: InfoOutlined },
 }
 
 function formatNumber(value: number) {
@@ -88,10 +84,9 @@ function getStatusConfig(status: AttendanceStatus) {
   return STATUS_CONFIG[status] ?? { label: status || 'Đã điểm danh', color: '#64748B', icon: FactCheckOutlined }
 }
 
-function getAttendanceFocus(summary?: { total: number; absent: number; late: number; attendanceRate: number }) {
+function getAttendanceFocus(summary?: { total: number; absent: number; attendanceRate: number }) {
   if (!summary || summary.total === 0) return 'Chọn khoảng thời gian để xem nhịp chuyên cần của các con.'
   if (summary.absent > 0) return 'Có buổi vắng trong khoảng thời gian này. Phụ huynh có thể rà từng buổi để nắm tình hình.'
-  if (summary.late > 0) return 'Có một vài buổi đi muộn. Theo dõi giờ học giúp con giữ nhịp tốt hơn.'
   if (summary.attendanceRate >= 95) return 'Chuyên cần đang rất ổn, lịch học được duy trì đều đặn.'
   return 'Dữ liệu điểm danh đã sẵn sàng để phụ huynh theo dõi theo con, lớp và trạng thái.'
 }
@@ -170,7 +165,7 @@ export function ParentAttendancePage() {
   const metrics = [
     { label: 'Buổi đã điểm danh', value: summary?.total ?? 0, icon: FactCheckOutlined, color: '#4F8EF7' },
     { label: 'Có mặt', value: summary?.present ?? 0, icon: CheckCircleOutlineOutlined, color: '#10B981' },
-    { label: 'Vắng / muộn', value: (summary?.absent ?? 0) + (summary?.late ?? 0), icon: HighlightOffOutlined, color: '#EF4444' },
+    { label: 'Vắng', value: summary?.absent ?? 0, icon: HighlightOffOutlined, color: '#EF4444' },
     { label: 'Tỉ lệ chuyên cần', value: formatPercent(summary?.attendanceRate ?? 0), icon: TrendingUpOutlined, color: '#7C3AED' },
   ]
 
@@ -252,8 +247,6 @@ export function ParentAttendancePage() {
             <MenuItem value="">Tất cả</MenuItem>
             <MenuItem value="present">Có mặt</MenuItem>
             <MenuItem value="absent">Vắng</MenuItem>
-            <MenuItem value="late">Đi muộn</MenuItem>
-            <MenuItem value="excused">Có phép</MenuItem>
           </Select>
         </FormControl>
 
@@ -366,8 +359,6 @@ export function ParentAttendancePage() {
               <Stack spacing={1.5}>
                 {[
                   { key: 'present', value: summary?.present ?? 0 },
-                  { key: 'late', value: summary?.late ?? 0 },
-                  { key: 'excused', value: summary?.excused ?? 0 },
                   { key: 'absent', value: summary?.absent ?? 0 },
                 ].map((item) => {
                   const config = getStatusConfig(item.key)

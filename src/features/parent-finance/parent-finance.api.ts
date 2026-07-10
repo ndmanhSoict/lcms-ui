@@ -66,6 +66,8 @@ interface PaymentDto {
   paymentUrl?: string
   invoice_code?: string
   invoiceCode?: string
+  invoice_codes?: string[]
+  invoiceCodes?: string[]
   txn_ref?: string
   txnRef?: string
   amount?: number
@@ -280,6 +282,36 @@ export async function createParentVnpayPayment(invoiceId: string, returnUrl: str
   })
   if (payment.paymentUrl) {
     logVnpayUrlQueryParams('[FE][VNPay][parent][payment-url query params]', payment.paymentUrl)
+  }
+
+  return payment
+}
+
+export async function createParentBulkVnpayPayment(invoiceIds: string[], returnUrl: string) {
+  const requestBody = {
+    invoice_ids: invoiceIds,
+    return_url: returnUrl,
+  }
+
+  logVnpayDebug('[FE][VNPay][parent][create-bulk-payment request]', {
+    invoice_ids: invoiceIds,
+    body: requestBody,
+    return_url_query_params: getUrlQueryParams(returnUrl),
+  })
+
+  const { data } = await api.post<ApiResponse<PaymentDto>>(
+    '/invoices/vnpay/create-bulk-payment',
+    requestBody,
+  )
+
+  const payment = normalizePayment(data.data)
+
+  logVnpayDebug('[FE][VNPay][parent][create-bulk-payment response]', {
+    invoice_ids: invoiceIds,
+    response_data: data.data,
+  })
+  if (payment.paymentUrl) {
+    logVnpayUrlQueryParams('[FE][VNPay][parent][bulk-payment-url query params]', payment.paymentUrl)
   }
 
   return payment

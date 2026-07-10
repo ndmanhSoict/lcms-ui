@@ -1,6 +1,6 @@
 import type { AttendanceSubmitStatus } from '@/features/branch-classes/types'
 
-export type AttendanceMarkStatus = 'present' | 'absent' | 'late' | 'excused'
+export type AttendanceMarkStatus = 'present' | 'absent'
 
 export interface AttendanceRecordItem {
   id: string
@@ -17,8 +17,6 @@ export interface AttendanceRecordItem {
 export interface AttendanceSummary {
   present: number
   absent: number
-  late: number
-  excused: number
   total: number
 }
 

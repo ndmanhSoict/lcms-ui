@@ -172,7 +172,7 @@ export const parentFinanceStyles = {
     borderColor: 'divider',
     bgcolor: 'background.paper',
     display: 'grid',
-    gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+    gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' },
     gap: 1.5,
   } satisfies SxProps<Theme>,
 
@@ -313,4 +313,3 @@ export const parentFinanceStyles = {
     bgcolor: 'background.default',
   } satisfies SxProps<Theme>,
 } as const
-

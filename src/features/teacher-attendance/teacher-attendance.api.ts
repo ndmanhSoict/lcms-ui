@@ -80,18 +80,17 @@ function normalizeRecord(item: AttendanceDto): AttendanceRecordItem {
 function summarize(records: AttendanceRecordItem[], apiSummary?: Partial<AttendanceSummary>): AttendanceSummary {
   const computed = records.reduce<AttendanceSummary>(
     (acc, record) => {
-      acc[record.status] += 1
+      if (record.status === 'present') acc.present += 1
+      if (record.status === 'absent') acc.absent += 1
       acc.total += 1
       return acc
     },
-    { present: 0, absent: 0, late: 0, excused: 0, total: 0 },
+    { present: 0, absent: 0, total: 0 },
   )
 
   return {
     present: apiSummary?.present ?? computed.present,
     absent: apiSummary?.absent ?? computed.absent,
-    late: apiSummary?.late ?? computed.late,
-    excused: apiSummary?.excused ?? computed.excused,
     total: apiSummary?.total ?? computed.total,
   }
 }
@@ -167,7 +166,7 @@ export async function updateTeacherAttendanceRecords(
         `/sessions/${sessionId}/attendance/${record.studentId}`,
         {
           status: record.status,
-          note: record.note.trim() || undefined,
+          reason: record.note.trim() || undefined,
         },
       )
       if (!data.data) throw new Error(data.message || 'Không cập nhật được điểm danh.')

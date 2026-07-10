@@ -142,7 +142,7 @@ export interface ClassSession {
 
 // ── Attendance ──────────────────────────────────────────────────
 
-export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'
+export type AttendanceStatus = 'present' | 'absent'
 
 export interface Attendance {
   _id: string

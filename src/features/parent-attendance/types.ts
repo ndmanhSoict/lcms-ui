@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused' | string
+export type AttendanceStatus = 'present' | 'absent'
 
 export interface ParentAttendanceRecord {
   id: string
@@ -26,8 +26,6 @@ export interface ParentAttendanceSummary {
   total: number
   present: number
   absent: number
-  late: number
-  excused: number
   attendanceRate: number
 }
 
@@ -44,4 +42,3 @@ export interface ParentAttendanceFilters {
   from?: string
   to?: string
 }
-

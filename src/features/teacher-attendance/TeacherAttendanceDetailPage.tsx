@@ -24,8 +24,6 @@ import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined'
 import NotesOutlined from '@mui/icons-material/NotesOutlined'
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined'
 import SaveOutlined from '@mui/icons-material/SaveOutlined'
-import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
-import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined'
 import { AxiosError } from 'axios'
 import {
   getTeacherClassStudents,
@@ -50,8 +48,6 @@ const STATUS_OPTIONS: Array<{
 }> = [
   { value: 'present', label: 'Có mặt', icon: CheckCircleOutlineOutlined, color: '#10B981' },
   { value: 'absent', label: 'Vắng', icon: PersonOffOutlined, color: '#EF4444' },
-  { value: 'late', label: 'Muộn', icon: ScheduleOutlined, color: '#F59E0B' },
-  { value: 'excused', label: 'Có phép', icon: WarningAmberOutlined, color: '#4F8EF7' },
 ]
 
 const EMPTY_STUDENTS: ClassStudent[] = []
@@ -105,11 +101,12 @@ function buildRows(students: ClassStudent[], records: AttendanceStudentRow[]) {
 function summarizeRows(rows: AttendanceStudentRow[]) {
   return rows.reduce(
     (acc, row) => {
-      acc[row.status] += 1
+      if (row.status === 'present') acc.present += 1
+      if (row.status === 'absent') acc.absent += 1
       acc.total += 1
       return acc
     },
-    { present: 0, absent: 0, late: 0, excused: 0, total: 0 },
+    { present: 0, absent: 0, total: 0 },
   )
 }
 
@@ -219,7 +216,6 @@ export function TeacherAttendanceDetailPage() {
     { label: 'Tổng học sinh', value: draftSummary.total, icon: GroupOutlined, color: '#4F8EF7' },
     { label: 'Có mặt', value: draftSummary.present, icon: CheckCircleOutlineOutlined, color: '#10B981' },
     { label: 'Vắng', value: draftSummary.absent, icon: PersonOffOutlined, color: '#EF4444' },
-    { label: 'Muộn / phép', value: draftSummary.late + draftSummary.excused, icon: WarningAmberOutlined, color: '#F59E0B' },
   ]
 
   if (isLoading) {
@@ -315,15 +311,15 @@ export function TeacherAttendanceDetailPage() {
                   </Typography>
                 </Stack>
                 <Typography variant="body2" color="text.secondary">
-                  Chọn trạng thái cho từng học sinh, ghi chú lý do vắng hoặc đi muộn nếu cần.
+                  Chọn trạng thái có mặt hoặc vắng cho từng học sinh, ghi chú lý do vắng nếu cần.
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="outlined" startIcon={<DoneAllOutlined />} onClick={() => markAll('present')}>
                   Tất cả có mặt
                 </Button>
-                <Button variant="outlined" color="warning" startIcon={<WarningAmberOutlined />} onClick={() => markAll('late')}>
-                  Tất cả đi muộn
+                <Button variant="outlined" color="error" startIcon={<PersonOffOutlined />} onClick={() => markAll('absent')}>
+                  Tất cả vắng
                 </Button>
               </Stack>
             </Stack>
@@ -392,7 +388,7 @@ export function TeacherAttendanceDetailPage() {
                         onChange={(event) => updateRow(row.studentId, { note: event.target.value })}
                         size="small"
                         label="Ghi chú"
-                        placeholder="Ví dụ: xin nghỉ có phép, đến muộn 10 phút..."
+                        placeholder="Ví dụ: phụ huynh báo nghỉ, ốm..."
                         InputProps={{ startAdornment: <NotesOutlined fontSize="small" color="disabled" /> }}
                       />
                     </Stack>
