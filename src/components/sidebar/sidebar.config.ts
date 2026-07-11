@@ -130,12 +130,12 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           icon: AccountBalanceWalletOutlined,
           path: '/branch/finance',
         },
-        {
-          id: 'bo-payroll',
-          label: 'Lương giáo viên',
-          icon: PriceCheckOutlined,
-          path: '/branch/teacher-payroll',
-        },
+        // {
+        //   id: 'bo-payroll',
+        //   label: 'Lương giáo viên',
+        //   icon: PriceCheckOutlined,
+        //   path: '/branch/teacher-payroll',
+        // },
       ],
     },
     {
@@ -208,12 +208,12 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           icon: AccountBalanceWalletOutlined,
           path: '/branch/finance',
         },
-        {
-          id: 'staff-payroll',
-          label: 'Lương giáo viên',
-          icon: PriceCheckOutlined,
-          path: '/branch/teacher-payroll',
-        },
+        // {
+        //   id: 'staff-payroll',
+        //   label: 'Lương giáo viên',
+        //   icon: PriceCheckOutlined,
+        //   path: '/branch/teacher-payroll',
+        // },
       ],
     },
     {
@@ -294,12 +294,12 @@ export const SIDEBAR_CONFIG: Record<UserRole, NavSection[]> = {
           path: '/notifications',
         },
         { id: 'teacher-messages', label: 'Tin nhắn', icon: ChatOutlined, path: '/messages' },
-        {
-          id: 'teacher-payroll',
-          label: 'Lương của tôi',
-          icon: PriceCheckOutlined,
-          path: '/teacher/payroll',
-        },
+        // {
+        //   id: 'teacher-payroll',
+        //   label: 'Lương của tôi',
+        //   icon: PriceCheckOutlined,
+        //   path: '/teacher/payroll',
+        // },
       ],
     },
   ],

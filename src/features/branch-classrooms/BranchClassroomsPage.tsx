@@ -111,17 +111,42 @@ export function BranchClassroomsPage() {
       }),
   })
 
+  const activeClassroomsSummaryQuery = useQuery({
+    queryKey: ['classrooms', 'summary', 'active', { search }],
+    queryFn: () =>
+      getClassrooms({
+        page: 1,
+        limit: 1,
+        search: search.trim() || undefined,
+        isActive: 'true',
+      }),
+    enabled: isActive === '',
+  })
+
   const classrooms = classroomsQuery.data?.data ?? EMPTY_CLASSROOMS
   const meta = classroomsQuery.data?.meta
 
-  const summary = useMemo(
-    () => ({
-      total: meta?.totalItems ?? classrooms.length,
-      active: classrooms.filter((item) => item.isActive).length,
+  const summary = useMemo(() => {
+    const total = meta?.totalItems ?? classrooms.length
+    const active =
+      isActive === 'true'
+        ? total
+        : isActive === 'false'
+          ? 0
+          : activeClassroomsSummaryQuery.data?.meta.totalItems ??
+            classrooms.filter((item) => item.isActive).length
+
+    return {
+      total,
+      active,
       seats: classrooms.reduce((sum, item) => sum + item.capacity, 0),
-    }),
-    [classrooms, meta?.totalItems]
-  )
+    }
+  }, [
+    activeClassroomsSummaryQuery.data?.meta.totalItems,
+    classrooms,
+    isActive,
+    meta?.totalItems,
+  ])
 
   const createMutation = useMutation({
     mutationFn: () => createClassroom(formValues, branchId),

@@ -404,6 +404,36 @@ export function BranchPeoplePage({ kind }: Props) {
       }),
   })
 
+  const activeSummaryQuery = useQuery({
+    queryKey: ['branch-people', kind, 'summary', 'active', { search, subject, relationship }],
+    queryFn: () =>
+      getPeople({
+        kind,
+        page: 1,
+        limit: 1,
+        search: search.trim() || undefined,
+        isActive: 'true',
+        subject: kind === 'teachers' ? subject.trim() || undefined : undefined,
+        relationship: kind === 'parents' ? relationship || undefined : undefined,
+      }),
+    enabled: isActive === '',
+  })
+
+  const inactiveSummaryQuery = useQuery({
+    queryKey: ['branch-people', kind, 'summary', 'inactive', { search, subject, relationship }],
+    queryFn: () =>
+      getPeople({
+        kind,
+        page: 1,
+        limit: 1,
+        search: search.trim() || undefined,
+        isActive: 'false',
+        subject: kind === 'teachers' ? subject.trim() || undefined : undefined,
+        relationship: kind === 'parents' ? relationship || undefined : undefined,
+      }),
+    enabled: isActive === '',
+  })
+
   const studentOptionsQuery = useQuery({
     queryKey: ['branch-people', 'students', 'options'],
     queryFn: () => getStudentOptions(),
@@ -414,14 +444,27 @@ export function BranchPeoplePage({ kind }: Props) {
   const meta = peopleQuery.data?.meta
   const studentOptions = studentOptionsQuery.data ?? EMPTY_PEOPLE
 
-  const summary = useMemo(
-    () => ({
-      total: meta?.totalItems ?? people.length,
-      active: people.filter((item) => item.isActive).length,
-      inactive: people.filter((item) => !item.isActive).length,
-    }),
-    [people, meta?.totalItems]
-  )
+  const summary = useMemo(() => {
+    const total = meta?.totalItems ?? people.length
+    if (isActive === 'true') return { total, active: total, inactive: 0 }
+    if (isActive === 'false') return { total, active: 0, inactive: total }
+
+    return {
+      total,
+      active:
+        activeSummaryQuery.data?.meta.totalItems ??
+        people.filter((item) => item.isActive).length,
+      inactive:
+        inactiveSummaryQuery.data?.meta.totalItems ??
+        people.filter((item) => !item.isActive).length,
+    }
+  }, [
+    activeSummaryQuery.data?.meta.totalItems,
+    inactiveSummaryQuery.data?.meta.totalItems,
+    isActive,
+    meta?.totalItems,
+    people,
+  ])
 
   const createMutation = useMutation({
     mutationFn: (values: PeopleFormValues) => {

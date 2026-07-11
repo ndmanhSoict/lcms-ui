@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { Box, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material'
 import CloseRounded from '@mui/icons-material/CloseRounded'
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined'
 import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 
 type FileUploadPreviewGridProps = {
   files: File[]
@@ -18,18 +20,30 @@ function SelectedFilePreview({
   onRemove: (index: number) => void
 }) {
   const isImage = file.type.startsWith('image/')
-  const previewUrl = useMemo(() => (isImage ? URL.createObjectURL(file) : ''), [file, isImage])
+  const previewUrl = useMemo(() => URL.createObjectURL(file), [file])
 
   useEffect(() => {
-    if (!previewUrl) return undefined
     return () => URL.revokeObjectURL(previewUrl)
   }, [previewUrl])
+
+  const openPreview = () => {
+    window.open(previewUrl, '_blank', 'noopener,noreferrer')
+  }
+
+  const downloadFile = () => {
+    const link = window.document.createElement('a')
+    link.href = previewUrl
+    link.download = file.name
+    window.document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
 
   return (
     <Paper
       variant="outlined"
       sx={{
-        width: 104,
+        width: 148,
         borderRadius: 2,
         overflow: 'hidden',
         position: 'relative',
@@ -59,7 +73,7 @@ function SelectedFilePreview({
 
       <Box
         sx={{
-          height: 78,
+          height: 92,
           display: 'grid',
           placeItems: 'center',
           bgcolor: 'action.hover',
@@ -83,6 +97,28 @@ function SelectedFilePreview({
         <Typography variant="caption" color="text.secondary" display="block">
           {(file.size / 1024 / 1024).toFixed(1)} MB
         </Typography>
+        <Stack direction="row" spacing={0.5} mt={0.75}>
+          <Tooltip title="Xem trước file">
+            <IconButton
+              size="small"
+              onClick={openPreview}
+              aria-label={`Xem trước ${file.name}`}
+              sx={{ border: '1px solid', borderColor: 'divider' }}
+            >
+              <VisibilityOutlined sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Tải file về máy">
+            <IconButton
+              size="small"
+              onClick={downloadFile}
+              aria-label={`Tải về ${file.name}`}
+              sx={{ border: '1px solid', borderColor: 'divider' }}
+            >
+              <DownloadOutlined sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       </Box>
     </Paper>
   )

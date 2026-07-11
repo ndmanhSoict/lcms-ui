@@ -45,6 +45,12 @@ export interface SessionFormValues {
 export interface SessionListResult {
   data: SessionItem[]
   meta: PaginationMeta
+  summary: {
+    total: number
+    scheduled: number
+    completed: number
+    pendingAttendance: number
+  }
 }
 
 export type ClassOption = Pick<

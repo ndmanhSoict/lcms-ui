@@ -107,11 +107,18 @@ function formatCurrency(value: number) {
 }
 
 function statusChip(item: ClassItem) {
+  const labelByStatus: Record<ClassItem['status'], string> = {
+    active: 'Đang học',
+    upcoming: 'Sắp mở',
+    completed: 'Đã hoàn tất',
+    cancelled: 'Đã hủy',
+  }
+
   return (
     <Chip
       size="small"
       color={item.status === 'active' ? 'success' : 'default'}
-      label={item.status === 'active' ? 'Đang học' : 'Đã đóng'}
+      label={labelByStatus[item.status] ?? 'Đã đóng'}
     />
   )
 }
@@ -139,6 +146,30 @@ export function BranchClassesPage() {
       }),
   })
 
+  const activeClassesSummaryQuery = useQuery({
+    queryKey: ['classes', 'summary', 'active', { search }],
+    queryFn: () =>
+      getClasses({
+        page: 1,
+        limit: 1,
+        search: search.trim() || undefined,
+        status: 'active',
+      }),
+    enabled: status === '',
+  })
+
+  const completedClassesSummaryQuery = useQuery({
+    queryKey: ['classes', 'summary', 'completed', { search }],
+    queryFn: () =>
+      getClasses({
+        page: 1,
+        limit: 1,
+        search: search.trim() || undefined,
+        status: 'completed',
+      }),
+    enabled: status === '',
+  })
+
   const teachersQuery = useQuery({
     queryKey: ['teachers', 'options'],
     queryFn: () => getTeachers(),
@@ -160,14 +191,27 @@ export function BranchClassesPage() {
   const students = studentsQuery.data ?? EMPTY_STUDENTS
   const rooms = roomsQuery.data ?? EMPTY_ROOMS
 
-  const summary = useMemo(
-    () => ({
-      total: meta?.totalItems ?? classes.length,
-      active: classes.filter((item) => item.status === 'active').length,
-      closed: classes.filter((item) => item.status === 'closed').length,
-    }),
-    [classes, meta?.totalItems]
-  )
+  const summary = useMemo(() => {
+    const total = meta?.totalItems ?? classes.length
+    if (status === 'active') return { total, active: total, closed: 0 }
+    if (status === 'completed') return { total, active: 0, closed: total }
+
+    return {
+      total,
+      active:
+        activeClassesSummaryQuery.data?.meta.totalItems ??
+        classes.filter((item) => item.status === 'active').length,
+      closed:
+        completedClassesSummaryQuery.data?.meta.totalItems ??
+        classes.filter((item) => item.status === 'completed').length,
+    }
+  }, [
+    activeClassesSummaryQuery.data?.meta.totalItems,
+    classes,
+    completedClassesSummaryQuery.data?.meta.totalItems,
+    meta?.totalItems,
+    status,
+  ])
 
   const createMutation = useMutation({
     mutationFn: (values: ClassFormValues) => {
@@ -352,7 +396,7 @@ export function BranchClassesPage() {
             >
               <MenuItem value="">Tất cả</MenuItem>
               <MenuItem value="active">Đang học</MenuItem>
-              <MenuItem value="closed">Đã đóng</MenuItem>
+              <MenuItem value="completed">Đã đóng</MenuItem>
             </Select>
           </FormControl>
         </Box>

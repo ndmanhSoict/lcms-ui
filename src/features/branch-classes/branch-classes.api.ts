@@ -52,7 +52,7 @@ interface ClassDto {
   }
   classType?: 'course' | 'ongoing'
   class_type?: 'course' | 'ongoing'
-  status?: 'active' | 'closed'
+  status?: ClassItem['status']
   studentCount?: number
   student_count?: number
   maxStudents?: number

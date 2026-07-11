@@ -35,9 +35,13 @@ interface InvoiceDto {
   invoice_code?: string
   invoiceCode?: string
   student?: RawRecord
+  student_snapshot?: RawRecord
+  studentSnapshot?: RawRecord
   studentId?: RawRecord | string
   student_id?: RawRecord | string
   class?: RawRecord
+  class_snapshot?: RawRecord
+  classSnapshot?: RawRecord
   classId?: RawRecord | string
   class_id?: RawRecord | string
   invoice_type?: string
@@ -166,6 +170,8 @@ function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: numbe
 function normalizeInvoice(item: InvoiceDto): BranchInvoice {
   const student = record(item.student ?? item.studentId ?? item.student_id)
   const cls = record(item.class ?? item.classId ?? item.class_id)
+  const studentSnapshot = record(item.student_snapshot ?? item.studentSnapshot)
+  const classSnapshot = record(item.class_snapshot ?? item.classSnapshot)
   const totalAmount = numberValue(item.total_amount ?? item.totalAmount)
   const paidAmount = numberValue(item.paid_amount ?? item.paidAmount)
 
@@ -173,10 +179,10 @@ function normalizeInvoice(item: InvoiceDto): BranchInvoice {
     id: firstText(item._id, item.id),
     invoiceCode: firstText(item.invoice_code, item.invoiceCode) || 'Chưa có mã',
     studentId: firstText(student._id, student.id, item.studentId, item.student_id),
-    studentName: firstText(student.full_name, student.fullName) || 'Học sinh',
-    studentCode: firstText(student.user_code, student.userCode),
+    studentName: firstText(student.full_name, student.fullName, studentSnapshot.fullName, studentSnapshot.full_name) || 'Học sinh',
+    studentCode: firstText(student.user_code, student.userCode, studentSnapshot.studentCode, studentSnapshot.student_code),
     classId: firstText(cls._id, cls.id, item.classId, item.class_id),
-    className: firstText(cls.name) || 'Lớp học',
+    className: firstText(cls.name, classSnapshot.name) || 'Lớp học',
     classType: firstText(cls.class_type, cls.classType) || (firstText(item.invoice_type, item.invoiceType) === 'course' ? 'course' : 'ongoing'),
     invoiceType: firstText(item.invoice_type, item.invoiceType) || 'monthly',
     billingPeriod: firstText(item.billing_period, item.billingPeriod),

@@ -263,13 +263,14 @@ export function BranchSessionsPage() {
   const meta = sessionsQuery.data?.meta
 
   const summary = useMemo(
-    () => ({
-      total: meta?.totalItems ?? sessions.length,
-      scheduled: sessions.filter((item) => item.status === 'scheduled').length,
-      completed: sessions.filter((item) => item.status === 'completed').length,
-      pendingAttendance: sessions.filter((item) => item.attendanceStatus === 'pending').length,
-    }),
-    [sessions, meta?.totalItems]
+    () =>
+      sessionsQuery.data?.summary ?? {
+        total: meta?.totalItems ?? sessions.length,
+        scheduled: sessions.filter((item) => item.status === 'scheduled').length,
+        completed: sessions.filter((item) => item.status === 'completed').length,
+        pendingAttendance: sessions.filter((item) => item.attendanceStatus === 'pending').length,
+      },
+    [meta?.totalItems, sessions, sessionsQuery.data?.summary]
   )
 
   const upcomingSession = useMemo(() => {
@@ -388,21 +389,21 @@ export function BranchSessionsPage() {
         <ManagementMetricCard
           label="Đã lên lịch"
           value={numberFormatter.format(summary.scheduled)}
-          helper="Số tiết trên trang hiện tại đã có lịch và đang chờ diễn ra."
+          helper="Số tiết trong kết quả lọc đã có lịch và đang chờ diễn ra."
           icon={<EventAvailableRounded />}
           color="#0EA5E9"
         />
         <ManagementMetricCard
           label="Đã hoàn thành"
           value={numberFormatter.format(summary.completed)}
-          helper="Số tiết trên trang hiện tại đã kết thúc."
+          helper="Số tiết trong kết quả lọc đã kết thúc."
           icon={<CheckCircleRounded />}
           color="#10B981"
         />
         <ManagementMetricCard
           label="Chờ điểm danh"
           value={numberFormatter.format(summary.pendingAttendance)}
-          helper="Số tiết trên trang hiện tại chưa gửi kết quả điểm danh."
+          helper="Số tiết trong kết quả lọc chưa gửi kết quả điểm danh."
           icon={<PendingActionsRounded />}
           color="#F59E0B"
         />

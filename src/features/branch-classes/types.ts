@@ -1,4 +1,4 @@
-export type ClassStatus = 'active' | 'closed'
+export type ClassStatus = 'active' | 'completed' | 'cancelled' | 'upcoming'
 export type EnrollmentStatus = 'active' | 'left' | 'completed'
 export type SessionStatus = 'scheduled' | 'ongoing' | 'completed' | 'cancelled'
 export type AttendanceSubmitStatus = 'pending' | 'submitted'

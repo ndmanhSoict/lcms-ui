@@ -229,7 +229,7 @@ function appendAssignmentForm(formData: FormData, values: AssignmentFormValues) 
   formData.append(
     'submission_config',
     JSON.stringify({
-      allow_late: true,
+      allow_late: false,
       allow_text: true,
       allow_file: true,
       max_file_size_mb: 10,

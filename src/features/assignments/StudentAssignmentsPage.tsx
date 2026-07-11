@@ -55,6 +55,13 @@ function getAnswerValue(answers: SubmissionAnswer[], questionId: string) {
   return answers.find((answer) => answer.questionId === questionId)?.value
 }
 
+function isAssignmentOverdue(value?: string) {
+  if (!value) return false
+  const dueDate = new Date(value)
+  if (Number.isNaN(dueDate.getTime())) return false
+  return Date.now() > dueDate.getTime()
+}
+
 export function StudentAssignmentsPage() {
   const user = useAuthStore((state) => state.user)
   const queryClient = useQueryClient()
@@ -88,13 +95,19 @@ export function StudentAssignmentsPage() {
   })
 
   const assignment = detailQuery.data ?? selected
+  const assignmentOverdue = isAssignmentOverdue(assignment?.dueDate)
   const effectiveAnswers = answers ?? assignment?.mySubmission?.answers ?? []
   const effectiveContentText = contentText ?? assignment?.mySubmission?.contentText ?? ''
   const assignments = assignmentsQuery.data ?? EMPTY_ASSIGNMENTS
   const summary = useMemo(
     () => ({
       total: assignments.length,
-      pending: assignments.filter((item) => !item.mySubmission).length,
+      pending: assignments.filter(
+        (item) => !item.mySubmission && !isAssignmentOverdue(item.dueDate)
+      ).length,
+      overdue: assignments.filter(
+        (item) => !item.mySubmission && isAssignmentOverdue(item.dueDate)
+      ).length,
       submitted: assignments.filter(
         (item) => item.mySubmission && item.mySubmission.status !== 'graded'
       ).length,
@@ -139,7 +152,9 @@ export function StudentAssignmentsPage() {
   }
 
   const canSubmit = Boolean(
-    assignment && (!assignment.mySubmission || assignment.mySubmission.canResubmit)
+    assignment &&
+      !assignmentOverdue &&
+      (!assignment.mySubmission || assignment.mySubmission.canResubmit)
   )
 
   return (
@@ -167,6 +182,7 @@ export function StudentAssignmentsPage() {
         {[
           ['Tổng bài tập', summary.total, '#4F8EF7'],
           ['Cần nộp', summary.pending, '#F59E0B'],
+          ['Quá hạn', summary.overdue, '#EF4444'],
           ['Đã nộp', summary.submitted, '#7C3AED'],
           ['Đã chấm', summary.graded, '#10B981'],
         ].map(([label, value, color]) => (
@@ -192,63 +208,90 @@ export function StudentAssignmentsPage() {
           </Box>
         ) : (
           <Stack sx={s.sessionList}>
-            {assignments.map((item) => (
-              <Box key={item.id} sx={s.sessionCard(item.mySubmission ? '#10B981' : '#F59E0B')}>
-                <Box sx={s.timeBox(item.mySubmission ? '#10B981' : '#F59E0B')}>
-                  <Typography variant="caption" fontWeight={950}>
-                    {item.answersReleased
-                      ? 'Đã mở đáp án'
-                      : item.mySubmission?.canResubmit
-                        ? 'Có thể làm lại'
-                        : item.mySubmission
-                          ? 'Đã nộp'
-                          : 'Cần làm'}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" fontWeight={850}>
-                    {item.mySubmission?.score != null ? `${item.mySubmission.score} điểm` : ''}
-                  </Typography>
-                </Box>
-                <Box minWidth={0}>
-                  <Stack
-                    direction={{ xs: 'column', sm: 'row' }}
-                    gap={1}
-                    justifyContent="space-between"
-                  >
-                    <Typography
-                      variant="subtitle1"
-                      fontWeight={950}
-                      sx={{ overflowWrap: 'anywhere' }}
-                    >
-                      {item.title}
+            {assignments.map((item) => {
+              const isOverdue = isAssignmentOverdue(item.dueDate)
+              const tone = item.mySubmission ? '#10B981' : isOverdue ? '#EF4444' : '#F59E0B'
+
+              return (
+                <Box key={item.id} sx={s.sessionCard(tone)}>
+                  <Box sx={s.timeBox(tone)}>
+                    <Typography variant="caption" fontWeight={950}>
+                      {!item.mySubmission && isOverdue
+                        ? 'Quá hạn'
+                        : item.answersReleased
+                          ? 'Đã mở đáp án'
+                          : item.mySubmission?.canResubmit
+                            ? 'Có thể làm lại'
+                            : item.mySubmission
+                              ? 'Đã nộp'
+                              : 'Cần làm'}
                     </Typography>
-                    <Chip
-                      size="small"
-                      label={item.className || 'Lớp học'}
-                      sx={s.statusChip(item.mySubmission ? '#10B981' : '#F59E0B')}
-                    />
-                  </Stack>
-                  <Typography variant="body2" color="text.secondary" mt={0.75}>
-                    Hạn nộp: {formatDate(item.dueDate)}
-                  </Typography>
-                  <Stack direction="row" spacing={1} mt={1.5} flexWrap="wrap" useFlexGap>
-                    <Button size="small" variant="contained" onClick={() => openAssignment(item)}>
-                      {item.mySubmission?.canResubmit
-                        ? 'Làm lại'
-                        : item.mySubmission
-                          ? 'Xem bài'
-                          : 'Làm bài'}
-                    </Button>
-                    {item.attachmentUrls.map((url, index) => (
-                      <DocumentAttachment
-                        key={url}
-                        document={{ name: `Đề bài ${index + 1}`, url: resolveAttachmentUrl(url) }}
-                        label={`Đề bài ${index + 1}`}
+                    <Typography variant="caption" color="text.secondary" fontWeight={850}>
+                      {item.mySubmission?.score != null ? `${item.mySubmission.score} điểm` : ''}
+                    </Typography>
+                  </Box>
+                  <Box minWidth={0}>
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      gap={1}
+                      justifyContent="space-between"
+                    >
+                      <Typography
+                        variant="subtitle1"
+                        fontWeight={950}
+                        sx={{ overflowWrap: 'anywhere' }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={item.className || 'Lớp học'}
+                        sx={s.statusChip(tone)}
                       />
-                    ))}
-                  </Stack>
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary" mt={0.75}>
+                      Hạn nộp: {formatDate(item.dueDate)}
+                    </Typography>
+                    <Stack direction="row" spacing={1} mt={1.5} flexWrap="wrap" useFlexGap>
+                      <Tooltip
+                        title={
+                          !item.mySubmission && isOverdue
+                            ? 'Bài tập đã quá hạn nộp nên không thể làm bài.'
+                            : ''
+                        }
+                      >
+                        <span>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            disabled={!item.mySubmission && isOverdue}
+                            onClick={() => openAssignment(item)}
+                          >
+                            {!item.mySubmission && isOverdue
+                              ? 'Quá hạn'
+                              : item.mySubmission?.canResubmit
+                                ? 'Làm lại'
+                                : item.mySubmission
+                                  ? 'Xem bài'
+                                  : 'Làm bài'}
+                          </Button>
+                        </span>
+                      </Tooltip>
+                      {item.attachmentUrls.map((url, index) => (
+                        <DocumentAttachment
+                          key={url}
+                          document={{
+                            name: `Đề bài ${index + 1}`,
+                            url: resolveAttachmentUrl(url),
+                          }}
+                          label={`Đề bài ${index + 1}`}
+                        />
+                      ))}
+                    </Stack>
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              )
+            })}
           </Stack>
         )}
       </Paper>
@@ -265,7 +308,9 @@ export function StudentAssignmentsPage() {
           title={assignment?.title ?? 'Bài tập'}
           helper={`${assignment?.className || 'Lớp học'} · Hạn nộp: ${formatDate(assignment?.dueDate)}`}
           chipLabel={
-            assignment?.answersReleased
+            assignment && !assignment.mySubmission && assignmentOverdue
+              ? 'Quá hạn'
+              : assignment?.answersReleased
               ? 'Đã mở đáp án'
               : assignment?.mySubmission?.canResubmit
                 ? 'Có thể làm lại'
@@ -285,6 +330,11 @@ export function StudentAssignmentsPage() {
               {submitMutation.isError && (
                 <Alert severity="error">
                   Không nộp được bài. Vui lòng kiểm tra thời hạn hoặc trạng thái mở đáp án.
+                </Alert>
+              )}
+              {!assignment.mySubmission && assignmentOverdue && (
+                <Alert severity="warning">
+                  Bài tập đã quá hạn nộp nên bạn không thể làm bài hoặc nộp bài nữa.
                 </Alert>
               )}
               <Typography component="div" variant="body2" color="text.secondary">

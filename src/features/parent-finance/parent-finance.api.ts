@@ -154,8 +154,20 @@ function normalizeInvoice(item: InvoiceDto): ParentInvoice {
       firstText(student.userCode, student.user_code, studentSnapshot.studentCode, studentSnapshot.student_code),
     classId: firstText(classInfo.id, classInfo._id, item.classId, item.class_id),
     className:
-      firstText(classInfo.name, classSnapshot.name, classSnapshot.className, classSnapshot.class_name) ||
-      'Lớp học',
+      firstText(
+        classInfo.name,
+        classInfo.className,
+        classInfo.class_name,
+        classInfo.code,
+        classInfo.classCode,
+        classInfo.class_code,
+        classSnapshot.name,
+        classSnapshot.className,
+        classSnapshot.class_name,
+        classSnapshot.code,
+        classSnapshot.classCode,
+        classSnapshot.class_code,
+      ) || 'Lớp học',
     subjectName:
       firstText(classInfo.subjectName, classInfo.subject_name, classSnapshot.subjectName, classSnapshot.subject_name) ||
       'Học phí lớp học',

@@ -24,6 +24,7 @@ import MeetingRoomOutlined from '@mui/icons-material/MeetingRoomOutlined'
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
 import { AxiosError } from 'axios'
 import { DocumentAttachment } from '@/components/documents'
+import { FileUploadPreviewGrid } from '@/features/assignments/FileUploadPreviewGrid'
 import { getClassroomOptions } from '@/features/branch-classrooms'
 import { SessionFormDialog } from '@/features/branch-sessions/SessionFormDialog'
 import type { SessionFormValues, SessionMaterial } from '@/features/branch-sessions/types'
@@ -415,9 +416,12 @@ export function TeacherSessionDetailPage() {
         </Stack>
 
         {selectedFile && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            Đã chọn: {selectedFile.name} {formatFileSize(selectedFile.size)}
-          </Alert>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="caption" color="text.secondary" fontWeight={850} display="block" mb={1}>
+              File đã chọn
+            </Typography>
+            <FileUploadPreviewGrid files={[selectedFile]} onRemove={() => setSelectedFile(null)} />
+          </Box>
         )}
         {uploadError && (
           <Alert severity="error" sx={{ mb: 2 }}>

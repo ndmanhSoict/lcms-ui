@@ -28,6 +28,7 @@ interface InvoiceDto {
   branch_id?: string
   studentId?: string | RawRecord
   student_id?: string | RawRecord
+  class?: RawRecord
   classId?: string | RawRecord
   class_id?: string | RawRecord
   billingPeriod?: string
@@ -119,7 +120,7 @@ function normalizeMeta(meta: BackendMeta | undefined, page: number, limit: numbe
 }
 
 function normalizeInvoice(item: InvoiceDto): StudentInvoice {
-  const classInfo = record(item.classId ?? item.class_id)
+  const classInfo = record(item.class ?? item.classId ?? item.class_id)
   const classSnapshot = record(item.classSnapshot ?? item.class_snapshot)
   const student = record(item.studentId ?? item.student_id)
   const totalAmount = numberValue(item.totalAmount ?? item.total_amount)
@@ -131,7 +132,21 @@ function normalizeInvoice(item: InvoiceDto): StudentInvoice {
     branchId: firstText(item.branchId, item.branch_id),
     studentId: firstText(item.studentId, item.student_id, student.id, student._id),
     classId: firstText(item.classId, item.class_id, classInfo.id, classInfo._id),
-    className: firstText(classInfo.name, classInfo.code, classSnapshot.className, classSnapshot.class_name),
+    className:
+      firstText(
+        classInfo.name,
+        classInfo.className,
+        classInfo.class_name,
+        classInfo.code,
+        classInfo.classCode,
+        classInfo.class_code,
+        classSnapshot.name,
+        classSnapshot.className,
+        classSnapshot.class_name,
+        classSnapshot.code,
+        classSnapshot.classCode,
+        classSnapshot.class_code,
+      ) || 'Lớp học',
     subjectName:
       firstText(
         classSnapshot.subjectName,

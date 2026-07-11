@@ -186,7 +186,11 @@ export async function getSessions(params: {
     : classes
 
   if (selectedClasses.length === 0) {
-    return { data: [], meta: { ...EMPTY_META, limit: params.limit } }
+    return {
+      data: [],
+      meta: { ...EMPTY_META, limit: params.limit },
+      summary: { total: 0, scheduled: 0, completed: 0, pendingAttendance: 0 },
+    }
   }
 
   const results = await Promise.all(
@@ -206,6 +210,16 @@ export async function getSessions(params: {
 
   const start = (params.page - 1) * params.limit
   const paged = allSessions.slice(start, start + params.limit)
+  const summary = allSessions.reduce(
+    (acc, session) => {
+      acc.total += 1
+      if (session.status === 'scheduled') acc.scheduled += 1
+      if (session.status === 'completed') acc.completed += 1
+      if (session.attendanceStatus === 'pending') acc.pendingAttendance += 1
+      return acc
+    },
+    { total: 0, scheduled: 0, completed: 0, pendingAttendance: 0 },
+  )
 
   return {
     data: paged,
@@ -215,6 +229,7 @@ export async function getSessions(params: {
       currentPage: params.page,
       limit: params.limit,
     },
+    summary,
   }
 }
 
